@@ -72,7 +72,7 @@ export async function composeCard(photoBlob, d) {
   const g = c.getContext('2d'), accent = /^#[0-9a-f]{6}$/i.test(d.accent || '') ? d.accent : '#FF6E9C', W = CARD_W, H = CARD_H;
   g.fillStyle = '#17121D'; g.fillRect(0, 0, W, H);
   const PH = PHOTO_H;
-  const EXT = PH + 40;   // la foto se dibuja un poco bajo el borde para que el fundido diagonal no deje un corte
+  const EXT = PH + 240;   // la foto se dibuja un poco bajo el borde para que el fundido diagonal no deje un corte
   g.save(); g.beginPath(); g.rect(0, 0, W, EXT); g.clip();
   if (photoBlob) {
     const url = URL.createObjectURL(photoBlob);
@@ -84,8 +84,8 @@ export async function composeCard(photoBlob, d) {
   const top = g.createLinearGradient(0, 0, 0, 300); top.addColorStop(0, 'rgba(12,8,18,.55)'); top.addColorStop(1, 'rgba(12,8,18,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 300);
   g.restore();
   // panel con borde DIAGONAL: la foto se funde en el panel a lo largo de una diagonal suave (sin línea de acento).
-  // Borde: de (0, PH−90) a (W, PH+30); la banda de fundido mide FADE px por encima del borde, perpendicular a él.
-  const yL = PH - 90, yR = PH + 30, FADE = 200, PANEL = '#1E1727';
+  // Borde: de (0, PH+150) a (W, PH+210) — el titular queda casi sobre la foto; la banda de fundido mide FADE px por encima del borde, perpendicular a él.
+  const yL = PH + 150, yR = PH + 210, FADE = 360, PANEL = '#1E1727';
   const len = Math.hypot(W, yR - yL), nx = (yR - yL) / len, ny = -W / len;   // normal hacia arriba
   const cx = W / 2, cy = (yL + yR) / 2;
   const fg = g.createLinearGradient(cx + nx * FADE, cy + ny * FADE, cx, cy);
