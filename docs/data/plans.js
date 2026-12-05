@@ -10,11 +10,12 @@ import { PLANS2 } from './plans2.js';
 const PLANS1 = [
   {
     id: 'dynamic-reset-3x3',
-    name: 'Dynamic Reset 3×3',
-    subtitle: 'Postura, hombro protegido y fuerza',
+    name: 'Orión',
+    subtitle: 'Dynamic Reset 3×3 · postura y hombro',
     goal: 'Recomposición corporal, salud postural, protección articular de hombro y alta adherencia.',
     frequency: '2× por semana',
     builtin: true,
+    starred: true,
     mode: 'solo',
     sections: [
       {

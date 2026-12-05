@@ -6,15 +6,17 @@
 const reps = (move, min, max = min, extra = {}) => ({ move, dose: { type: 'reps', min, max, ...extra } });
 const time = (move, secs, extra = {}) => ({ move, dose: { type: 'time', secs, ...extra } });
 const side = { perSide: true };
+const LIM = { note: 'termina a 1–2 repeticiones del fallo · última ronda: al máximo' };
 
 export const PLANS2 = [
   {
     id: 'cuerpo-completo-20',
-    name: 'Cuerpo completo 20 min',
-    subtitle: 'Peso corporal, sin implementos',
+    name: 'Casiopea',
+    subtitle: 'Cuerpo completo 20 min',
     goal: 'Fuerza general sin implementos: piernas, empuje, core y glúteos en un circuito corto.',
     frequency: '3× por semana',
     builtin: true,
+    starred: false,
     mode: 'solo',
     sections: [
       {
@@ -47,11 +49,12 @@ export const PLANS2 = [
   },
   {
     id: 'gluteos-piernas-bandas',
-    name: 'Glúteos y piernas con bandas',
-    subtitle: 'Mini banda, glúteo medio y mayor',
+    name: 'Pléyades',
+    subtitle: 'Glúteos y piernas con bandas',
     goal: 'Glúteo medio y mayor y piernas con mini banda; activación, dos tri-sets y estiramiento.',
     frequency: '2-3× por semana',
     builtin: true,
+    starred: false,
     mode: 'solo',
     sections: [
       {
@@ -78,11 +81,12 @@ export const PLANS2 = [
   },
   {
     id: 'tren-superior-mancuernas',
-    name: 'Tren superior con mancuernas',
-    subtitle: 'Amigable con el hombro',
+    name: 'Lyra',
+    subtitle: 'Tren superior con mancuernas',
     goal: 'Espalda, pecho, hombros y brazos con mancuernas, con rangos cómodos para el hombro.',
     frequency: '2× por semana',
     builtin: true,
+    starred: false,
     mode: 'solo',
     sections: [
       {
@@ -109,11 +113,12 @@ export const PLANS2 = [
   },
   {
     id: 'core-postura',
-    name: 'Core y postura',
-    subtitle: 'Abdomen profundo y espalda alta',
+    name: 'Polaris',
+    subtitle: 'Core y postura',
     goal: 'Abdomen profundo y espalda alta: estabilidad de core y activación postural con banda.',
     frequency: '3-4× por semana',
     builtin: true,
+    starred: false,
     mode: 'solo',
     sections: [
       {
@@ -146,11 +151,12 @@ export const PLANS2 = [
   },
   {
     id: 'movilidad-10',
-    name: 'Movilidad 10 min',
-    subtitle: 'Caderas, columna y hombros',
+    name: 'Luna',
+    subtitle: 'Movilidad 10 min',
     goal: 'Soltar caderas, columna y hombros; para cualquier día, sin esfuerzo.',
     frequency: 'Cualquier día',
     builtin: true,
+    starred: false,
     mode: 'solo',
     sections: [
       {
@@ -169,6 +175,72 @@ export const PLANS2 = [
           time('hamstring-stretch-supine', 30, side),
           time('standing-side-bend', 20, side),
           time('seated-twist-chair', 20, side),
+        ],
+      },
+    ],
+  },
+
+  // ── v1.16 · planes para Anita (project/PLANS_ANITA.md). Mancuernas de 3 kg, banda de brazos, mini banda, mat y silla; pecho amigable con el hombro.
+  {
+    id: 'andromeda',
+    name: 'Andrómeda',
+    subtitle: 'Glúteos, pecho y cintura · 3 rondas',
+    goal: 'Todo el cuerpo con más volumen en glúteos, pecho y oblicuos. Rondas cortas, hombro protegido y mancuernas livianas: termina cada serie con 1–2 repeticiones en reserva.',
+    frequency: '2× por semana',
+    builtin: true,
+    starred: true,
+    mode: 'solo',
+    sections: [
+      {
+        id: 'A', name: 'Calentamiento', note: 'Suelta columna y hombros y despierta los glúteos.',
+        kind: 'sequence', rounds: 1, rest: 0, gap: 5,
+        items: [time('cat-cow', 40), time('shoulder-circles', 30), reps('glute-bridge', 12)],
+      },
+      {
+        id: 'B1', name: 'Glúteos', note: 'Mancuerna de 3 kg sobre la cadera; sube con fuerza y baja lento.',
+        kind: 'circuit', rounds: 3, rest: 45, gap: 5,
+        items: [reps('hip-thrust', 12, 15), reps('b-stance-rdl', 10, 10, side), reps('clamshell', 15, 15, side)],
+      },
+      {
+        id: 'B2', name: 'Pecho y postura', note: 'Rangos cómodos para el hombro; el remo equilibra el empuje.',
+        kind: 'circuit', rounds: 3, rest: 45, gap: 5,
+        items: [reps('floor-press', 12, 15), reps('incline-pushup', 8, 12), reps('band-row', 12, 15)],
+      },
+      {
+        id: 'B3', name: 'Cintura', note: 'Controla el giro de la cadera; abdomen firme, sin arquear la espalda.',
+        kind: 'circuit', rounds: 3, rest: 30, gap: 5,
+        items: [reps('side-plank-hip-dip', 8, 10, side), reps('plank-hip-dip', 10, 14, { alternating: true }), reps('dead-bug', 10, 12, { alternating: true })],
+      },
+      {
+        id: 'C', name: 'Cierre', note: 'Respira lento y suelta costados y espalda.',
+        kind: 'sequence', rounds: 1, rest: 0,
+        items: [{ move: 'child-pose-lateral' }],
+      },
+    ],
+  },
+  {
+    id: 'via-lactea',
+    name: 'Vía Láctea',
+    subtitle: '4 ejercicios al límite · 4 rondas',
+    goal: 'Pocas variantes y muchas repeticiones. Cada serie termina a 1–2 repeticiones del fallo; en la última ronda, da todo lo que puedas.',
+    frequency: '1-2× por semana',
+    builtin: true,
+    starred: true,
+    mode: 'solo',
+    sections: [
+      {
+        id: 'A', name: 'Calentamiento', note: 'Breve: solo para entrar en calor.',
+        kind: 'sequence', rounds: 1, rest: 0, gap: 5,
+        items: [time('cat-cow', 40), time('shoulder-circles', 30), time('good-morning', 30), reps('glute-bridge', 12)],
+      },
+      {
+        id: 'B', name: 'Al límite', note: 'Termina a 1–2 repeticiones del fallo · última ronda: al máximo.',
+        kind: 'circuit', rounds: 4, rest: 75, gap: 5,
+        items: [
+          reps('banded-bridge', 20, 25, LIM),
+          reps('goblet-squat', 15, 20, LIM),
+          reps('incline-pushup', 10, 15, LIM),
+          reps('side-plank-hip-dip', 10, 15, { perSide: true, ...LIM }),
         ],
       },
     ],

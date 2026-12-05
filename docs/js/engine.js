@@ -96,7 +96,7 @@ export function buildSteps(plan, settings, onlySection = null) {
           }
           const w = { ...base, type: 'work', secs: u.secs, title: move.name, itemIdx: ii, items: sec.items.length, key: `${secIdx}|${r}|${ii}|${ui}|work` };
           if (duo) Object.assign(w, { duo: true, a: { ...u.a, move, dose: doseOf(item) }, b: { ...u.b, move: moveB, dose: doseOf(item.b) }, side: u.side });
-          else Object.assign(w, { reps: u.reps, sub: u.sub, sideName: u.sideName, mirror: u.mirror, pos: u.pos, side: u.side, dose: doseOf(item) });
+          else Object.assign(w, { reps: u.reps, repsMax: u.repsMax, sub: u.sub, sideName: u.sideName, mirror: u.mirror, pos: u.pos, side: u.side, dose: doseOf(item) });
           steps.push(w);
         });
       });
@@ -110,8 +110,10 @@ export function buildSteps(plan, settings, onlySection = null) {
   return steps;
 }
 
+// Series largas (p. ej. 20–25 repeticiones) duran más que la estimación base: ~2,5 s por repetición como mínimo.
+const repsEst = (s, settings) => Math.max(settings.repSecondsEstimate, Math.round((s.repsMax || 0) * 2.5));
 export function estimateSecs(steps, settings) {
-  return steps.reduce((a, s) => a + (s.secs != null ? s.secs : (s.type === 'work' ? settings.repSecondsEstimate : 0)), 0);
+  return steps.reduce((a, s) => a + (s.secs != null ? s.secs : (s.type === 'work' ? repsEst(s, settings) : 0)), 0);
 }
 
 export function sectionEstimate(plan, idx, settings) {
