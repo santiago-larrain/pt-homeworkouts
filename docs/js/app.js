@@ -11,6 +11,9 @@ import { muscleLoad, muscleLoadFromMoves, topMuscles, mountMuscleMap, muscleMapS
 import { MUSCLES, GROUPS as MUSCLE_GROUPS, canonicalMuscles } from '../data/muscles.js';
 import { HEALTH, hasInstallURL, DAY_ORDER, DAY_LABEL, DAY_NAME, daysText, cleanReminder, shortcutURL, remindersPayload, importPayload, logPayload, parseHealth, healthFromSearch, buildICS, appStartURL } from './health.js';
 import { baselineStreak, recentWeeks, entriesOf, localISO, streakWeeks as streakWeeksOf, weekCounts, newMilestones, MILESTONES, MILESTONE_BY_ID } from './progress.js';
+import { sessionEffect, entryEffect, weekEffect, effectLabel, effortFactor, EFFORT_LABELS } from './effect.js';
+import { available as photosAvailable, putPhoto, getPhoto, deletePhoto, prune as prunePhotos } from './photos.js';
+import { composeCard } from './card.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +21,8 @@ const S = () => store.state;
 const set = () => S().settings;
 const APP_VERSION = '1.17';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
-const SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
+const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
+const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
 const BADGE = ['A', '1', '2', '3', '4', '5', '6', '7', '8'];
 const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -625,6 +629,7 @@ function activityHTML(pr) {
   const mins = Math.round(h.reduce((a, x) => a + (x.secs || 0), 0) / 60);
   if (!ui.cal) ui.cal = { y: now.getFullYear(), m: now.getMonth() };
   let html = `<button class="act-btn first" data-a="actAdd" data-id="${pr.id}">${I.plus}Registrar actividad</button><div class="stats"><div><b>${h.length}</b><span>Sesiones</span></div><div><b>${month.length}</b><span>Este mes</span></div><div><b>${mins}</b><span>Minutos</span></div><div><b>${streakWeeks(pr.id)}</b><span>Semanas seguidas</span></div></div>`;
+  html += teWeekHTML(pr);
   html += calendarHTML(h);
   html += histMapHTML(pr);
   html += achievementsHTML(pr);
@@ -743,14 +748,74 @@ function calendarHTML(entries) {
   const { y, m } = ui.cal;
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
   const off = (first.getDay() + 6) % 7;
-  const done = new Set(entries.map(x => dayKey(x.date)));
+  const done = new Set(entries.map(x => dayKey(x.date))), shot = new Set(entries.filter(x => x.photo).map(x => dayKey(x.date)));
   const tk = dayKey(today());
   let cells = '';
   for (let i = 0; i < off; i++) cells += '<span></span>';
-  for (let d = 1; d <= days; d++) { const k = `${y}-${m + 1}-${d}`; cells += `<span class="cd ${done.has(k) ? 'on' : ''} ${k === tk ? 'today' : ''}">${d}</span>`; }
+  for (let d = 1; d <= days; d++) { const k = `${y}-${m + 1}-${d}`; cells += done.has(k) ? `<button class="cd on ${shot.has(k) ? 'shot' : ''} ${k === tk ? 'today' : ''}" data-a="calDay" data-k="${k}" aria-label="${d}: ver ${shot.has(k) ? 'sesiones y fotos' : 'sesiones'}">${d}</button>` : `<span class="cd ${k === tk ? 'today' : ''}">${d}</span>`; }
   const t0 = first.toLocaleDateString('es', { month: 'long', year: 'numeric' }), title = t0.charAt(0).toUpperCase() + t0.slice(1);
   return `<div class="card cal"><div class="cal-head"><b>${title}</b><span><button class="iconbtn" data-a="calMove" data-d="-1" aria-label="Mes anterior">${I.chevL}</button><button class="iconbtn" data-a="calMove" data-d="1" aria-label="Mes siguiente">${I.chevR}</button></span></div><div class="cal-grid">${DAYS.map(d => `<i>${d}</i>`).join('')}${cells}</div></div>`;
 }
+
+// efecto del entrenamiento de una sesión (detalle): dos barras + esfuerzo percibido
+function teSessHTML(x) {
+  const e = entryEffect(x, effPid(x), moveLookup); if (!e) return '';
+  const bar = (n, v) => `<div class="te-row"><span>${n}</span><i><b style="width:${(v / 5 * 100).toFixed(0)}%"></b></i><em><b>${fmt1(v)}</b> ${esc(effectLabel(v))}</em></div>`;
+  return group([`<div class="row stack te-card">${bar('Fuerza', e.str)}${bar('Cardio', e.aer)}</div>`, ...(x.effort ? [row({ title: 'Esfuerzo', right: `<span class="muted">${EFFORT_LABELS[x.effort - 1]}</span>` })] : [])],
+    { header: 'Efecto del entrenamiento', footer: `Estimación a partir de tiempo, descansos e intensidad de los ejercicios; sin pulso. ${x.effect ? '' : 'Calculado con los datos guardados. '}` });
+}
+// resumen semanal (Historial → Actividad): Fuerza y Cardio de la semana en curso
+function teWeekHTML(pr) {
+  const ws = weekStart(today()), es = profEntries(pr.id).filter(x => new Date(x.date) >= ws).map(x => entryEffect(x, pr.id, moveLookup)).filter(Boolean);
+  if (!es.length) return '';
+  const w = weekEffect(es);
+  return `<div class="te-week" role="group" aria-label="Efecto de la semana, estimado"><span class="te-wk-t">Esta semana</span><span class="te-wk-v">Fuerza <b>${fmt1(w.str)}</b></span><span class="te-wk-v">Cardio <b>${fmt1(w.aer)}</b></span><button class="te-info" data-a="teInfo" aria-label="Qué es el efecto del entrenamiento">${I.info}</button></div>`;
+}
+// ── Día del calendario, foto y tarjeta para compartir (v1.18)
+const accentHex = () => getComputedStyle(document.documentElement).getPropertyValue('--p-accent').trim() || '#FF6E9C';
+const effPid = h => { const pids = (h.profiles && h.profiles.length ? h.profiles : [firstPid()]); return pids.includes(histPid()) ? histPid() : pids[0]; };
+const effBars = e => e ? `Fuerza ${fmt1(e.str)} · Cardio ${fmt1(e.aer)}` : '';
+function cardInfoOf(h) {
+  const pid = effPid(h), at = new Date(h.date), goal = goalOf(pid);
+  const upto = profEntries(pid).filter(x => new Date(x.date) <= at);
+  return { planName: h.planName || 'Entrenamiento', date: h.date, secs: h.secs || 0, kcal: h.kcal ? h.kcal[pid] : null, effect: entryEffect(h, pid, moveLookup), streak: streakWeeksOf(upto, goal, at), accent: accentHex(), appName: 'Entrena' };
+}
+const dayRowHTML = (x, pr) => {
+  const kc = kcalText(x.kcal && x.kcal[pr.id]);
+  if (x.type === 'activity') return actRow(x, pr, kc);
+  const e = entryEffect(x, pr.id, moveLookup), time = new Date(x.date).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+  return `<div class="row dayrow withthumb">${x.photo ? `<button class="day-thumb" data-a="photoOpen" data-id="${x.id}" aria-label="Ver foto de esta sesión"><img alt="" data-pid="${x.id}"></button>` : ''}<button class="plrow-main ${x.photo ? 'nopad' : ''}" data-a="openSession" data-id="${x.id}"><span class="rt"><span class="rtt">${esc(x.planName)}</span><span class="rts">${time} · ${fmtMin(x.secs)}${kc ? ' · ' + kc : ''}${x.partial ? ' · parcial' : ''}</span>${e ? `<span class="rts">${effBars(e)}</span>` : ''}</span><span class="chev">${I.chevR}</span></button></div>`;
+};
+function fillThumbs(root) {
+  [...root.querySelectorAll('img[data-pid]')].forEach(img => getPhoto(img.dataset.pid).then(r => {
+    if (!r || !img.isConnected) { if (img.isConnected) img.closest('.day-thumb').classList.add('gone'); return; }
+    const u = URL.createObjectURL(r.thumb); img.onload = () => URL.revokeObjectURL(u); img.src = u;
+  }).catch(() => { const t = img.closest('.day-thumb'); if (t) t.classList.add('gone'); }));
+}
+// elegir la foto (cámara frontal) → se guarda en IndexedDB (solo en este teléfono) con el id de la sesión
+function pickPhoto(id, done) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'user');
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    try { await putPhoto(id, f); done(); } catch (e) { console.warn(e); toast('No pude guardar la foto en este teléfono'); }
+  };
+  inp.click();
+}
+// hoja con la tarjeta compuesta (foto + panel) y sus acciones. infoFn() → datos de la tarjeta; onGone() cuando se quita la foto.
+async function showCard(id, infoFn, onGone) {
+  let rec = null; try { rec = await getPhoto(id); } catch (e) { rec = null; }
+  if (!rec) { toast('Esa foto no está en este teléfono'); onGone && onGone(); return; }
+  let blob; try { blob = await composeCard(rec.full, infoFn()); } catch (e) { console.warn(e); toast('No pude crear la tarjeta'); return; }
+  const url = URL.createObjectURL(blob);
+  openSheet(`<div class="sheet-head"><span></span><h2>Tu tarjeta</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">
+    <div class="card-prev"><img id="cardImg" src="${url}" alt="Tarjeta del entrenamiento con tu foto"></div>
+    <div class="card-btns"><button class="btn primary big" data-a="cardShare">${I.share}Compartir</button><button class="btn tinted big" data-a="cardSave">Guardar</button></div>
+    <p class="gf center">La foto se guarda solo en este teléfono y no va en el respaldo.</p>
+    <button class="btn plain danger small" data-a="cardDel">Quitar foto</button></div>`, { cls: 'cardsheet', onClose: () => { URL.revokeObjectURL(url); if (ui.card && ui.card.url === url) ui.card = null; } });
+  ui.card = { id, blob, url, onGone };
+}
+const cardFile = () => new File([ui.card.blob], `entrena-${localISO(new Date())}.png`, { type: 'image/png' });
+function downloadFile(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
 // ───────────────────────── animación en el detalle del movimiento
 function startAnim(id, fixed = null) {
@@ -1045,14 +1110,34 @@ const A = {
     if (x.type === 'activity') return A.actEdit(el);
     const mp = x.moveSecs && Object.keys(x.moveSecs).find(k => store.state.profiles.some(q => q.id === k) && Object.keys(x.moveSecs[k]).length);
     openSheet(`<div class="sheet-head"><span></span><h2>${esc(x.planName)}</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">
-      <div class="sess-top"><span class="mood big">${x.mood || '✓'}</span><p>${new Date(x.date).toLocaleString('es', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p></div>
+      <div class="sess-top">${x.photo ? `<button class="sess-photo" data-a="photoOpen" data-id="${x.id}" aria-label="Ver la foto de esta sesión"><img alt="" data-pid="${x.id}"></button>` : `<span class="mood big">${x.mood || '✓'}</span>`}<p>${new Date(x.date).toLocaleString('es', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p></div>
       ${group([row({ title: 'Duración', right: `<span class="muted">${clock(x.secs)}</span>` }), ...(x.kcal ? S().profiles.filter(pr => x.kcal[pr.id] != null).map(pr => row({ title: `Calorías${Object.keys(x.kcal).length > 1 ? ' · ' + esc(pr.name) : ''}`, right: `<span class="muted">${kcalText(x.kcal[pr.id]) || '—'}${(x.kcalApprox || []).includes(pr.id) ? ' · estimado' : ''}</span>` })) : []), row({ title: 'Ejercicios', right: `<span class="muted">${x.worked} de ${x.total}</span>` }), row({ title: 'Bloques', right: `<span class="muted">${esc((x.sections || []).join(', '))}</span>` }), ...(x.people ? [row({ title: 'En pareja', right: `<span class="muted">${esc(x.people.join(' + '))}</span>` })] : [])])}
+      ${teSessHTML(x)}
       ${mp ? mmCardHTML({ id: 'mmSess', title: `Músculos de esta sesión${Object.keys(x.moveSecs).length > 1 ? ' · ' + esc(store.profile(mp).name) : ''}`, big: false, hint: 'Relativo al músculo que más trabajó en la sesión.' }) : ''}
       ${x.note ? group([`<div class="row"><span class="rt"><span class="rtt">${esc(x.note)}</span></span></div>`], { header: 'Notas' }) : ''}
       ${group([row({ title: '<span class="danger">Eliminar sesión</span>', a: 'delSession', data: `data-id="${x.id}"` })])}</div>`);
+    if (x.photo) fillThumbs($('#sheet-layer'));
     if (mp) mountMapCard('mmSess', muscleLoadFromMoves(Object.entries(x.moveSecs[mp]).map(([id, secs]) => ({ move: id, secs })), MOVE_BY_ID), { gender: store.profile(mp).gender, format: histFormat }, true);
   },
-  delSession: el => { const h = S().history, i = h.findIndex(x => x.id === el.dataset.id); const rem = h.splice(i, 1)[0]; store.save(); closeSheet(); render(); undoToast('Sesión eliminada', () => { h.push(rem); planSave(); }); },
+  calDay: el => {
+    const k = el.dataset.k, pr = store.profile(histPid()), xs = profEntries(pr.id).filter(x => dayKey(x.date) === k).sort((a, b) => new Date(a.date) - new Date(b.date));
+    if (!xs.length) return;
+    const [y, m, d] = k.split('-').map(Number), t0 = new Date(y, m - 1, d).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+    openSheet(`<div class="sheet-head"><span></span><h2>${esc(t0.charAt(0).toUpperCase() + t0.slice(1))}</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">${group(xs.map(x => dayRowHTML(x, pr)))}${xs.some(x => x.photo) ? '<p class="gf">Toca la foto para ver la tarjeta y compartirla.</p>' : ''}</div>`);
+    fillThumbs($('#sheet-layer'));
+  },
+  photoOpen: el => { const x = S().history.find(h => h.id === el.dataset.id); if (!x) return; showCard(x.id, () => cardInfoOf(x), () => { delete x.photo; store.save(); render(); }); },
+  cardShare: async () => {
+    if (!ui.card) return; const f = cardFile();
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Mi entrenamiento' }); } catch (e) { if (!e || e.name !== 'AbortError') downloadFile(f); } }
+    else downloadFile(f);
+  },
+  cardSave: () => { if (ui.card) { downloadFile(cardFile()); toast('Imagen lista para guardar'); } },
+  cardDel: () => {
+    const c = ui.card; if (!c) return;
+    confirmSheet('Se borrará la foto de este teléfono. La sesión se queda.', 'Quitar foto', () => { deletePhoto(c.id).catch(() => { }).then(() => { c.onGone && c.onGone(); toast('Foto quitada'); }); });
+  },
+  delSession: el => { const h = S().history, i = h.findIndex(x => x.id === el.dataset.id); const rem = h.splice(i, 1)[0]; store.save(); closeSheet(); render(); let undone = false; if (rem.photo) setTimeout(() => { if (!undone) deletePhoto(rem.id).catch(() => { }); }, 6000); undoToast('Sesión eliminada', () => { undone = true; h.push(rem); planSave(); }); },
   setStep: el => { const st = set(), k = el.dataset.k; st[k] = Math.round(clamp(st[k] + +el.dataset.d * +el.dataset.st, +el.dataset.min, +el.dataset.max) * 10) / 10; afterSetting(); },
   setSeg: el => { set()[el.dataset.k] = el.dataset.v; afterSetting(); },
   testSound: () => { unlockAudio(); sfx.tick(); setTimeout(sfx.tick, 700); setTimeout(() => sfx.tick(true), 1400); setTimeout(sfx.go, 2100); setTimeout(sfx.side, 3000); setTimeout(sfx.rest, 3700); setTimeout(sfx.done, 4800); if (set().voice) setTimeout(() => say('Sentadilla goblet. Diez a doce repeticiones.'), 6200); },
@@ -1111,6 +1196,16 @@ const A = {
   pAnimToggle: () => { set().animate = !set().animate; store.save(); P.renderStep(); },
   pSettings: () => P.openSettings(),
   pAdj: el => P.adjPick(el.dataset.k), pAdjUndo: () => P.adjUndoDo(),
+  teInfo: () => openSheet(`<div class="sheet-head"><span></span><h2>Efecto del entrenamiento</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">
+    ${group(['<b>Fuerza</b> mide el trabajo de resistencia: tiempo bajo carga, intensidad de cada ejercicio y cuánto descansaste. Si terminaste las series con menos repeticiones que el objetivo, suma un poco.', '<b>Cardio</b> mide el trabajo continuo de intensidad moderada o más: minutos activos, intensidad y descansos cortos. Una salida en bici o caminata cuenta sobre todo aquí.', 'Va de 0 a 5: <b>Sin efecto</b> (0–0,9) · <b>Recuperación</b> (1–1,9) · <b>Mantiene</b> (2–2,9) · <b>Mejora</b> (3–3,9) · <b>Mejora mucho</b> (4–4,9) · <b>Exigente</b> (5). «¿Cómo se sintió?» lo ajusta hasta un 15 %.'].map(t => `<div class="row tip"><span class="rt"><span class="rtt">${t}</span></span></div>`))}
+    <p class="gf">Es una estimación relativa a partir de los datos del ejercicio, sin pulso: sirve para comparar tus sesiones entre sí, no como medida fisiológica. En «Esta semana», la sesión más exigente cuenta completa y las demás suman un 15 % de su valor.</p></div>`),
+  pEffort: el => P.setEffort(+el.dataset.v),
+  pEffortOpen: () => P.setEffort(null),
+  pPhoto: () => {
+    const show = () => showCard(P.entryId, () => P.cardInfo(), () => { P.photo = false; P.paintPhoto(); });
+    if (P.photo) show(); else pickPhoto(P.entryId, () => { P.photo = true; P.paintPhoto(); show(); });
+  },
+  pReps: el => P.repsAdj(+el.dataset.d), pRepsOk: () => P.hideReps(),
 };
 
 function healthSheetHTML() {
@@ -1202,13 +1297,14 @@ function applyTheme() {
 
 // ───────────────────────── REPRODUCTOR
 const P = {
-  steps: null, i: 0, endsAt: 0, remain: 0, paused: false, stepStart: 0, sessionStart: 0, active: 0, worked: 0, lastBeep: null, timer: null, stops: [], mood: null, plan: null, wake: null, doneSections: new Set(), onlySection: null, duoMarks: {}, log: {}, result: null, adj: {}, analysis: null, sugg: null,
+  steps: null, i: 0, endsAt: 0, remain: 0, paused: false, stepStart: 0, sessionStart: 0, active: 0, worked: 0, lastBeep: null, timer: null, stops: [], mood: null, plan: null, wake: null, doneSections: new Set(), onlySection: null, duoMarks: {}, log: {}, result: null, adj: {}, analysis: null, sugg: null, reps: {}, pend: null, effort: null, entryId: null, photo: false,
 
   start(plan, onlySection) {
     this.plan = plan; this.onlySection = onlySection; this.steps = buildSteps(plan, set(), onlySection);
     this.totalWork = this.steps.filter(s => s.type === 'work').length;
     this.i = 0; this.worked = 0; this.mood = null; this.paused = false; this.active = 0; this.doneSections = new Set();
     this.sessionStart = Date.now(); this.lastTick = Date.now(); this.log = {}; this.result = null; this.adj = {}; this.analysis = null; this.sugg = null; this.adjUndo = null;
+    this.reps = {}; this.pend = null; clearTimeout(this._rt); this.effort = null; this.entryId = uid(); this.photo = false;
     $('#player').classList.add('on'); document.body.classList.add('playing'); applyTheme();
     this.enter(0);
     clearInterval(this.timer); this.timer = setInterval(() => this.update(), 100);
@@ -1251,9 +1347,9 @@ const P = {
       while (rem <= 0 && guard++ < 50) {
         const over = -rem;
         this.adjMark(this.step, false);
-        this.markWorked(this.step);
-        if (this.i + 1 >= this.steps.length) return;
         const quiet = over > 1.5;
+        this.markWorked(this.step, !quiet);
+        if (this.i + 1 >= this.steps.length) return;
         this.enter(this.i + 1, quiet);
         const n = this.step; if (n.type === 'done') return;
         this.credit(n, n.secs != null ? Math.min(n.secs, over) : over);
@@ -1266,12 +1362,33 @@ const P = {
     } else this.credit(s, dt);
     this.paint();
   },
-  markWorked(s) { if (s && s.type === 'work' && !s._done) { s._done = true; this.worked++; this.doneSections.add(s.section.name); } },
+  markWorked(s, show = true) { if (s && s.type === 'work' && !s._done) { s._done = true; this.worked++; this.doneSections.add(s.section.name); this.repsEnd(s, show); } },
   next(done = false) {
     const s = this.step, finished = s.type === 'work' && (done || (s.secs != null && this.remain <= 1));
     this.adjMark(s, !finished);
     if (finished) this.markWorked(s);
     if (this.i + 1 < this.steps.length) { sfx.tap(); this.paused = false; this.enter(this.i + 1); }
+  },
+  // ── repeticiones reales (v1.18): al terminar una serie de repeticiones se anota el objetivo (máx. de la dosis) y, ~4 s, una tira discreta
+  // permite corregirlo con −2 −1 +1 +2. La opción neutra (✓, grande) es la predeterminada: no hacer nada, o tocar ✓ o «siguiente», deja el objetivo.
+  repsStep: s => !!s && s.type === 'work' && !s.duo && s.dose && s.dose.type === 'reps' && s.repsMax > 0,
+  repsEnd(s, show) {
+    if (!this.repsStep(s)) return;
+    this.reps[s.key] = s.repsMax;
+    if (show) { this.pend = { key: s.key, name: s.move.name, until: Date.now() + REPS_STRIP_MS }; this.armReps(); } else this.hideReps();
+  },
+  armReps() { clearTimeout(this._rt); this._rt = setTimeout(() => this.hideReps(), Math.max(200, this.pend ? this.pend.until - Date.now() : 0)); },
+  hideReps() { clearTimeout(this._rt); this.pend = null; const e = $('#pReps'); if (e) e.remove(); },
+  mountReps() {
+    const old = $('#pReps'); if (old) old.remove();
+    const g = this.pend; if (!g || Date.now() >= g.until || !this.steps || this.step.type === 'done') return;
+    const n = this.reps[g.key], b = (d, cls = '') => `<button class="${cls}" data-a="pReps" data-d="${d}" aria-label="${d > 0 ? 'más' : 'menos'} ${Math.abs(d)}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`;
+    $('#player').insertAdjacentHTML('beforeend', `<div class="p-rstrip" id="pReps" role="group" aria-label="Repeticiones que hiciste"><small>Hiciste · ${esc(g.name)}</small><div>${b(-2)}${b(-1)}<button class="ok" data-a="pRepsOk" aria-label="Hecho: ${n} repeticiones">${I.check}<b id="pRepsN">${n}</b></button>${b(1)}${b(2)}</div><i style="animation-duration:${Math.max(300, g.until - Date.now())}ms"></i></div>`);
+  },
+  repsAdj(d) {
+    const g = this.pend; if (!g) return;
+    this.reps[g.key] = clamp((this.reps[g.key] ?? 0) + d, 0, 99); g.until = Date.now() + REPS_STRIP_MS - 500; this.armReps(); sfx.tap();
+    this.mountReps();
   },
   duoDone(w) { this.duoMarks[w] = !this.duoMarks[w]; sfx.tap(); if (this.duoMarks.a && this.duoMarks.b) this.next(true); else this.renderControls(); },
   prev() {
@@ -1365,6 +1482,7 @@ const P = {
       const go = (m, pos, id, model, mirror) => this.stops.push(mountRig($('#' + id), m, { model, mirror, fixed: pos ?? (st.animate ? null : 0), isPaused: () => this.paused }));
       if (s.duo) { go(s.a.move, s.a.pos, 'pmA', pp[0].model, s.a.mirror); go(s.b.move, s.b.pos, 'pmB', pp[1].model, s.b.mirror); } else go(s.move, s.pos, 'pm0', undefined, s.mirror);
     }
+    this.mountReps();
   },
   renderControls() {
     const s = this.step, c = $('#pCtl'); if (!c) return;
@@ -1425,32 +1543,38 @@ const P = {
     if (this.duo) return { items: [], easy: {} };
     const by = new Map();
     this.steps.filter(s => s.type === 'work').forEach(s => {
-      const k = `${s.sectionIdx}|${s.itemIdx}`, it = by.get(k) || { sec: s.sectionIdx, idx: s.itemIdx, move: s.move, rounds: new Map(), ratios: [], unknown: false };
-      const a = this.adj[s.key], r = it.rounds.get(s.round) || { sk: false, slow: false };
+      const k = `${s.sectionIdx}|${s.itemIdx}`, it = by.get(k) || { sec: s.sectionIdx, idx: s.itemIdx, move: s.move, rounds: new Map(), ratios: [], unknown: false, reps: [] };
+      const a = this.adj[s.key], r = it.rounds.get(s.round) || { sk: false, slow: false, low: false };
       if (!a) it.unknown = true;
-      else { if (a.sk) r.sk = true; if (a.exp) { it.ratios.push(a.t / a.exp); if (a.t > SLOW * a.exp) r.slow = true; } }
+      else {
+        if (a.sk) r.sk = true; if (a.exp) { it.ratios.push(a.t / a.exp); if (a.t > SLOW * a.exp) r.slow = true; }
+        // repeticiones REALES (v1.18): menos que el mínimo de la dosis en alguna serie de la ronda → «costó»
+        const n = this.reps[s.key]; if (!a.sk && n != null && s.dose && s.dose.type === 'reps') { it.reps.push(n); if (n < s.dose.min) r.low = true; }
+      }
       it.rounds.set(s.round, r); by.set(k, it);
     });
     const items = [...by.values()].map(it => {
       const rs = [...it.rounds.values()];
-      return { ...it, skipped: rs.filter(r => r.sk).length, slow: rs.filter(r => r.slow).length, mean: it.ratios.length ? it.ratios.reduce((a, b) => a + b, 0) / it.ratios.length : 1 };
+      const d = doseOf(this.plan.sections[it.sec].items[it.idx]);
+      return { ...it, skipped: rs.filter(r => r.sk).length, slow: rs.filter(r => r.slow).length, low: rs.filter(r => r.low).length, hitMax: d.type !== 'reps' || (it.reps.length > 0 && it.reps.every(n => n >= d.max)), mean: it.ratios.length ? it.ratios.reduce((a, b) => a + b, 0) / it.ratios.length : 1 };
     });
     const easy = {};
-    items.filter(it => !it.skipped && !it.slow && !it.unknown).forEach(it => { const d = doseOf(this.plan.sections[it.sec].items[it.idx]); easy[it.move.id] = d.type === 'reps' ? d.max : 0; });
+    items.filter(it => !it.skipped && !it.slow && !it.unknown).forEach(it => { const d = doseOf(this.plan.sections[it.sec].items[it.idx]); easy[it.move.id] = d.type === 'reps' ? (it.hitMax ? d.max : Math.min(d.max, ...it.reps)) : 0; });
     return { items, easy };
   },
   suggest() {
     const plan = this.plan, A_ = this.analysis, dis = S().adjust.dismissed;
     if (this.duo || !A_) return null;
-    const hard = A_.items.filter(it => it.skipped >= 1 || it.slow >= 2).sort((a, b) => (b.skipped - a.skipped) || (b.slow - a.slow));
+    const hard = A_.items.filter(it => it.skipped >= 1 || it.slow >= 2 || it.low >= 2).sort((a, b) => (b.skipped - a.skipped) || (b.slow - a.slow) || (b.low - a.low));
     if (hard.length) {   // un día difícil: nada de progresiones; solo se propone ajustar lo que costó (y no se repite si ya dijo «Dejar»)
       const it = hard.find(x => !dis[`hard|${plan.id}|${x.move.id}`]); if (!it) return null;
       const alt = easierAlt(plan, plan.sections[it.sec], it.move);
       return { kind: 'hard', sec: it.sec, idx: it.idx, move: it.move, alt, key: `hard|${plan.id}|${it.move.id}` };
     }
+    if (this.effort >= 4) return null;   // si se sintió «duro» o «muy duro»: hoy no se propone subir nada
     const prev = profEntries(S().activeProfile).filter(h => h.type !== 'activity' && !h.partial && h.planId === plan.id && h.easy).sort((a, b) => new Date(b.date) - new Date(a.date))[0];
     const kg = store.active.loads ? store.active.loads.dumbbellKg : 0;
-    const ok = A_.items.filter(it => !it.unknown && !it.skipped && !it.slow && !['movilidad', 'elongacion'].includes(groupOf(it.move)))
+    const ok = A_.items.filter(it => !it.unknown && !it.skipped && !it.slow && it.hitMax && !['movilidad', 'elongacion'].includes(groupOf(it.move)))
       .map(it => ({ it, item: plan.sections[it.sec].items[it.idx] })).map(x => ({ ...x, d: doseOf(x.item) })).filter(x => x.d.type === 'reps' || x.d.type === 'time');
     for (const x of ok) {   // mancuernas con repeticiones al máximo dos veces seguidas → una mancuerna más pesada
       const key = `heavy|${plan.id}|${x.it.move.id}|${kg}`;
@@ -1465,6 +1589,29 @@ const P = {
       return { kind: 'prog', sec: x.it.sec, idx: x.it.idx, move: x.it.move, from: x.d, to: nd, key };
     }
     return null;
+  },
+  cardInfo() {
+    const R = this.result || this.summarize();
+    return { planName: this.plan.name, date: new Date(this.sessionStart).toISOString(), secs: Math.round(this.active), kcal: R.kcal[this.wpid], effect: this.effectNow(), streak: this.streakNow, accent: accentHex(), appName: 'Entrena' };
+  },
+  paintPhoto() { const b = $('#pPhotoBtn span'); if (b) b.textContent = this.photo ? 'Ver foto' : 'Foto'; },
+  // barras del efecto del entrenamiento (Fuerza / Cardio, 0–5) para la pantalla final
+  effectHTML() {
+    const e = this.effectNow(), bar = (name, v) => `<div><span>${name}</span><i><b style="width:${(v / 5 * 100).toFixed(0)}%"></b></i><em><b>${fmt1(v)}</b> ${esc(effectLabel(v))}</em></div>`;
+    return `<div class="p-te" role="group" aria-label="Efecto del entrenamiento, estimado">${bar('Fuerza', e.str)}${bar('Cardio', e.aer)}</div>`;
+  },
+  effortHTML() {
+    const e = this.effort;
+    if (e) return `<button class="p-eff ok" data-a="pEffortOpen" aria-label="Esfuerzo anotado: ${EFFORT_LABELS[e - 1]}. Toca para cambiarlo">${I.check}<span>${EFFORT_LABELS[e - 1]}</span></button>`;
+    return `<div class="p-eff" role="group" aria-label="¿Cómo se sintió?"><span>¿Cómo se sintió?</span><div>${EFFORT_FACES.map((f, k) => `<button data-a="pEffort" data-v="${k + 1}" aria-label="${EFFORT_LABELS[k]}" title="${EFFORT_LABELS[k]}">${f}</button>`).join('')}</div></div>`;
+  },
+  // v: 1..5 (o null para volver a elegir). Actualiza en su sitio el efecto, la fila y la sugerencia, sin redibujar la pantalla.
+  setEffort(v) {
+    this.effort = v; if (v) sfx.tap();
+    const q = $('#pEffort'); if (q) q.innerHTML = this.effortHTML();
+    const t = $('#pEff'); if (t) t.innerHTML = this.effectHTML();
+    // «duro» o «muy duro»: hoy no se propone subir nada (si aún no se aplicó); al bajar vuelve a evaluarse
+    if (!(this.sugg && this.sugg.done)) { this.sugg = this.suggest(); const b = $('#pAdjBox'); if (b) b.innerHTML = this.adjHTML(); const c = $('#player .p-center.done'); if (c) c.classList.toggle('has-adj', !!this.sugg); }
   },
   adjHTML() {
     const g = this.sugg; if (!g) return '';
@@ -1511,7 +1658,7 @@ const P = {
   // ── final
   finish() {
     clearInterval(this.timer); this.stopFrames(); this.releaseWake();
-    this.endAt = Date.now(); this.healthSent = false;
+    this.endAt = Date.now(); this.healthSent = false; this.hideReps();
     this.result = this.summarize();
     this.analysis = this.analyze(); this.sugg = this.suggest();
     sfx.done(); say('¡Entrenamiento completado! Muy bien.');
@@ -1532,7 +1679,21 @@ const P = {
       kcal[pid] = r.kcal; if (r.estimated && !approx.includes(pid)) approx.push(pid);
       moveSecs[pid] = Object.fromEntries(Object.entries(ms).map(([id, v]) => [id, Math.round(v)]));
     });
-    return { pids, kcal, approx, moveSecs };
+    return { pids, kcal, approx, moveSecs, reps: this.repsLog() };
+  },
+  // repeticiones reales por movimiento, en orden de ejecución (una por ronda y lado): { perfil: { movimiento: [n, …] } } — solo planes individuales
+  repsLog() {
+    if (this.duo || !this.steps) return {};
+    const out = {};
+    this.steps.forEach(s => { const n = this.reps[s.key]; if (this.repsStep(s) && n != null) (out[s.move.id] || (out[s.move.id] = [])).push(n); });
+    return Object.keys(out).length ? { [S().activeProfile]: out } : {};
+  },
+  // efecto del entrenamiento (estimación, effect.js) con lo registrado hasta ahora: repeticiones reales y esfuerzo
+  effectNow() {
+    const R = this.result || (this.result = this.summarize()), pid = R.pids.includes(S().activeProfile) ? S().activeProfile : R.pids[0];
+    const by = new Map(this.steps.map(s => [s.key, s])), sets = Object.entries(this.reps).map(([k, n]) => { const s = by.get(k); return s && s.dose && s.dose.type === 'reps' ? { n, min: s.dose.min, max: s.dose.max } : null; }).filter(Boolean);
+    const e = sessionEffect({ moveSecs: (R.moveSecs || {})[pid], secs: Math.round(this.active), sets, effort: this.effort }, moveLookup);
+    return { str: e.str, aer: e.aer };
   },
   renderDone() {
     const el = $('#player'); el.className = 'on t-done';
@@ -1543,7 +1704,7 @@ const P = {
     const wpid = R.pids.includes(S().activeProfile) ? S().activeProfile : R.pids[0], goal = goalOf(wpid), week = weekSessions(wpid).length + 1;
     const ms = newMilestoneFor(wpid, R, this.sessionStart, Math.round(this.active));
     const streakNow = streakWeeksOf([...profEntries(wpid), { date: new Date(this.sessionStart).toISOString() }], goal);
-    sum.milestone = ms;
+    sum.milestone = ms; this.wpid = wpid; this.streakNow = streakNow;
     const kcalCell = (x, label) => `<div><b>${kcalText(R.kcal[x.profile]) ? `≈ ${R.kcal[x.profile]}` : '—'}</b><span>${label}</span></div>`;
     // «Hoy trabajaste»: mapa diminuto de la sesión (solo si hay datos); el reproductor es siempre oscuro
     const mload = muscleLoadFromMoves(Object.entries((R.moveSecs && R.moveSecs[wpid]) || {}).map(([id, secs]) => ({ move: id, secs })), MOVE_BY_ID);
@@ -1556,11 +1717,14 @@ const P = {
         <h2 class="rise d1">Listo${who ? ', ' + esc(who) : ''}</h2><p class="sub rise d1">Entrenamiento completado</p>
         <div class="p-stats rise d2"><div><b>${clock(this.active)}</b><span>Duración</span></div>${kcals}</div>
         <p class="p-weekline rise d3">${week >= goal ? '¡Meta semanal cumplida!' : `Esta semana: ${week} de ${goal}`}${week >= goal && streakNow >= 2 ? ` · Semana ${streakNow} seguida` : ''}</p>
-        ${this.adjHTML()}${mm}<div id="pDoneExtra" class="rise d3">${doneExtras(sum)}</div></div>
-      <div class="p-ctl col rise d3">${set().healthShortcut && set().healthLog ? `<button class="btn tinted dark small p-health" data-a="pHealth">${I.heart}Guardar en Salud</button>` : ''}<button class="btn primary big cta" data-a="pSave">Terminar</button></div>`;
+        <div id="pEff" class="rise d3">${this.effectHTML()}</div><div id="pAdjBox">${this.adjHTML()}</div><div id="pEffort" class="rise d3">${this.effortHTML()}</div>${mm}<div id="pDoneExtra" class="rise d3">${doneExtras(sum)}</div></div>
+      <div class="p-ctl col rise d3"><div class="p-minibtns"><button class="btn tinted dark small p-photo" id="pPhotoBtn" data-a="pPhoto" hidden>${I.camera}<span>${this.photo ? 'Ver foto' : 'Foto'}</span></button>${set().healthShortcut && set().healthLog ? `<button class="btn tinted dark small p-health" data-a="pHealth">${I.heart}Guardar en Salud</button>` : ''}</div><button class="btn primary big cta" data-a="pSave">Terminar</button></div>`;
+    photosAvailable().then(ok => { const b = $('#pPhotoBtn'); if (b && ok) b.hidden = false; });
     // el mapa de «Hoy trabajaste» solo se queda si la pantalla de cierre sigue cabiendo sin desplazarse (si no, está en el detalle de la sesión)
-    const c = el.querySelector('.p-center.done'), m = c && c.querySelector('.p-mm');
-    if (m) { const kids = [...c.children], need = kids.reduce((a, k) => a + k.offsetHeight, 0) + (kids.length - 1) * 12 + 28; if (need > c.clientHeight) m.remove(); }
+    // si no cabe sin desplazarse: primero se quita el mapa (queda en el detalle de la sesión) y luego se compacta
+    const c = el.querySelector('.p-center.done'), m = c && c.querySelector('.p-mm'), over = () => c.scrollHeight > c.clientHeight + 1;
+    if (c && over() && m) m.remove();
+    if (c && over()) c.classList.add('tight');
   },
   // «Guardar en Salud»: el Atajo registra el entrenamiento (inicio, fin, kcal de quien entrenó)
   saveHealth() {
@@ -1570,7 +1734,7 @@ const P = {
   },
   record(partial) {
     const R = this.result || this.summarize();
-    S().history.push({ id: uid(), date: new Date(this.sessionStart).toISOString(), planId: this.plan.id, planName: this.plan.name, secs: Math.round(this.active), worked: this.worked, total: this.totalWork, sections: [...this.doneSections], blocks: this.doneSections.size, mood: this.mood, note: ($('#pNote') || {}).value || '', partial: !!partial, profiles: R.pids, kcal: R.kcal, ...(R.approx.length ? { kcalApprox: R.approx } : {}), moveSecs: R.moveSecs, ...(!partial && this.analysis && Object.keys(this.analysis.easy).length ? { easy: this.analysis.easy } : {}), ...(this.duo ? { people: people(this.plan).map(x => x.name) } : {}) });
+    S().history.push({ id: this.entryId || uid(), date: new Date(this.sessionStart).toISOString(), planId: this.plan.id, planName: this.plan.name, secs: Math.round(this.active), worked: this.worked, total: this.totalWork, sections: [...this.doneSections], blocks: this.doneSections.size, mood: this.mood, note: ($('#pNote') || {}).value || '', partial: !!partial, profiles: R.pids, kcal: R.kcal, ...(R.approx.length ? { kcalApprox: R.approx } : {}), moveSecs: R.moveSecs, effect: this.effectNow(), ...(this.effort ? { effort: this.effort } : {}), ...(R.reps && Object.keys(R.reps).length ? { reps: R.reps } : {}), ...(this.photo ? { photo: true } : {}), ...(!partial && this.analysis && Object.keys(this.analysis.easy).length ? { easy: this.analysis.easy } : {}), ...(this.duo ? { people: people(this.plan).map(x => x.name) } : {}) });
     commitMilestones(R.pids, this.sessionStart, Math.round(this.active), R);
     store.save();
   },
@@ -1653,6 +1817,8 @@ function warmFrames() {
 
 applyTheme();
 render();
+// fotos de sesiones que ya no existen (p. ej. tras importar un respaldo): se limpian con calma, solo las de más de 30 días
+photosAvailable().then(ok => ok && prunePhotos(S().history.map(h => h.id))).catch(() => { });
 warmFrames();
 // Vuelta del Atajo de Salud: …/?health=<JSON>. Se importa, se avisa y se limpia la URL.
 {
