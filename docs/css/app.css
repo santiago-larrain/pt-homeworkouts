@@ -740,3 +740,10 @@ input[type="time"].inline { width: auto; min-width: 9.5em; text-align: right; }
 .streak-best b { color: var(--label); }
 @keyframes flicker { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.07) rotate(-3deg); } 60% { transform: scale(.97) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .streak-chip.done .flame { animation: none; } }
+
+/* Planes rápidos · lunas */
+.ri-moon { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; }
+.ri-moon .i { width: 18px; height: 18px; }
+.arch-sub { display: flex; align-items: center; gap: 8px; padding: 14px var(--s4) 6px; border-top: .5px solid var(--sep); font-size: var(--fs-xs); font-weight: var(--fw-semi); letter-spacing: .04em; text-transform: uppercase; color: var(--label2); }
+.arch-sub .i { width: 14px; height: 14px; color: var(--accent-ink); }
+.arch-sub em { margin-left: auto; font-style: normal; text-transform: none; letter-spacing: 0; font-weight: var(--fw-medium); color: var(--label3); }

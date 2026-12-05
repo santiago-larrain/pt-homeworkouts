@@ -49,6 +49,7 @@ export const I = {
   run: s(`<circle cx="14.5" cy="4.5" r="2" fill="currentColor"/><path d="M13 9l-4 2.5-2 3.5M13 9l3.5 3 3.5.5M13 9l-1 5 3.5 3 .5 4M12 14l-3.5 3.5-3 .5" ${st}/>`),
   swim: s(`<circle cx="16" cy="6.5" r="2" fill="currentColor"/><path d="M4 12.5l5-3 4.5 2.5 2.5-1M3 17c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1" ${st}/>`),
   yoga: s(`<circle cx="12" cy="5" r="2" fill="currentColor"/><path d="M12 8.5v5M4.5 10l7.5 1.5 7.5-1.5M12 13.5l-5 6M12 13.5l5 6" ${st}/>`),
+  moon: s('<path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z" fill="currentColor"/>'),
   pulse: s(`<path d="M3 12h4l2.5-6 4 12 2.5-6H21" ${st}/>`),
   download: s(`<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" ${st}/>`),
 };

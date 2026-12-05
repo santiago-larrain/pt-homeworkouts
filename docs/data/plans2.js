@@ -156,6 +156,7 @@ export const PLANS2 = [
     goal: 'Soltar caderas, columna y hombros; para cualquier día, sin esfuerzo.',
     frequency: 'Cualquier día',
     builtin: true,
+    quick: true,
     starred: false,
     mode: 'solo',
     sections: [
@@ -242,6 +243,67 @@ export const PLANS2 = [
           reps('incline-pushup', 10, 15, LIM),
           reps('side-plank-hip-dip', 10, 15, { perSide: true, ...LIM }),
         ],
+      },
+    ],
+  },
+  // ── Lunas: planes rápidos (5–12 min). `quick: true` → en Inicio salen en «Archivado → Rápidos · lunas» mientras no estén destacados.
+  {
+    id: 'fobos', name: 'Fobos', subtitle: 'Movilidad exprés · 5 min',
+    goal: 'Despierta columna, hombros y caderas en pocos minutos. Ideal al levantarte o entre reuniones.',
+    frequency: 'Cuando quieras', builtin: true, quick: true, starred: false, mode: 'solo',
+    sections: [{
+      id: 'A', name: 'Secuencia exprés', note: 'Sin prisa; respira lento y no fuerces el rango.',
+      kind: 'sequence', rounds: 1, rest: 0, gap: 3,
+      items: [time('cat-cow', 40), reps('thoracic-open-book', 5, 5, side), time('shoulder-circles', 25), time('good-morning', 25), time('sphinx', 25), time('kneeling-hip-flexor', 25, side), time('standing-side-bend', 15, side)],
+    }],
+  },
+  {
+    id: 'deimos', name: 'Deimos', subtitle: 'Glúteos con mini banda · 8 min',
+    goal: 'Activación y trabajo de glúteo medio y mayor con la mini banda, en dos vueltas cortas.',
+    frequency: '2-3× por semana', builtin: true, quick: true, starred: false, mode: 'solo',
+    sections: [
+      {
+        id: 'A', name: 'Glúteos', note: 'Mini banda sobre las rodillas. Controla la bajada.',
+        kind: 'circuit', rounds: 2, rest: 30, gap: 3,
+        items: [reps('banded-bridge', 15), reps('clamshell', 12, 12, side), reps('monster-walk', 10, 10, { perSide: true, unit: 'pasos' })],
+      },
+      { id: 'B', name: 'Estiramiento', note: 'Suelta glúteo y cadera.', kind: 'sequence', rounds: 1, rest: 0, gap: 3, items: [time('figure-4', 25, side)] },
+    ],
+  },
+  {
+    id: 'europa', name: 'Europa', subtitle: 'Core · 8 min',
+    goal: 'Abdomen profundo y estabilidad en un circuito corto, con la espalda baja siempre pegada al suelo.',
+    frequency: '3× por semana', builtin: true, quick: true, starred: false, mode: 'solo',
+    sections: [{
+      id: 'A', name: 'Circuito de core', note: 'Lento y controlado; si cansa la espalda, para y respira.',
+      kind: 'circuit', rounds: 3, rest: 30, gap: 3,
+      items: [reps('dead-bug', 8, 10, { alternating: true }), reps('bird-dog', 8, 8, { alternating: true }), reps('curl-up', 10, 12), time('side-plank-knee', 20, side)],
+    }],
+  },
+  {
+    id: 'io', name: 'Ío', subtitle: 'Tren superior con banda · 10 min',
+    goal: 'Empuje, tirón y hombro posterior en rangos cómodos para el hombro.',
+    frequency: '2× por semana', builtin: true, quick: true, starred: false, mode: 'solo',
+    sections: [
+      { id: 'A', name: 'Hombros listos', note: 'Movilidad suave antes de cargar.', kind: 'sequence', rounds: 1, rest: 0, gap: 3, items: [time('shoulder-circles', 25), time('wall-angel', 30)] },
+      {
+        id: 'B', name: 'Circuito', note: 'Peso ligero y técnica limpia; el tirón equilibra el empuje.',
+        kind: 'circuit', rounds: 2, rest: 30, gap: 3,
+        items: [reps('floor-press', 10, 12), reps('band-row', 12, 12), reps('reverse-fly', 10, 12), reps('band-pull-apart', 12, 15), reps('biceps-curl', 12, 12)],
+      },
+      { id: 'C', name: 'Cierre', note: 'Abre el pecho.', kind: 'sequence', rounds: 1, rest: 0, gap: 3, items: [time('doorway-pec', 25, side)] },
+    ],
+  },
+  {
+    id: 'titan', name: 'Titán', subtitle: 'Cuerpo completo sin implementos · 12 min',
+    goal: 'Piernas, empuje, core y cardio suave en tres vueltas, solo con tu peso corporal.',
+    frequency: '2-3× por semana', builtin: true, quick: true, starred: false, mode: 'solo',
+    sections: [
+      { id: 'A', name: 'Entrada en calor', note: 'Sube el pulso poco a poco.', kind: 'sequence', rounds: 1, rest: 0, gap: 3, items: [time('march-in-place', 40), time('good-morning', 25)] },
+      {
+        id: 'B', name: 'Circuito', note: 'Sin pausa entre ejercicios. Si la flexión cuesta, hazla con las rodillas.',
+        kind: 'circuit', rounds: 3, rest: 30, gap: 3,
+        items: [reps('bodyweight-squat', 12, 15), reps('knee-pushup', 8, 10), reps('reverse-lunge', 8, 8, side), reps('glute-bridge', 12, 15)],
       },
     ],
   },

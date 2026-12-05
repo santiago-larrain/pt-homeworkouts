@@ -164,6 +164,13 @@ function migrateStars(s) {
   if (!s.adjust.dismissed) s.adjust.dismissed = {};
 }
 
+// Planes rápidos (lunas, v1.18): las copias guardadas de planes incluidos que ahora son `quick` (p. ej. Luna) reciben la marca. Idempotente.
+function migrateQuick(s) {
+  let ch = false;
+  s.plans.forEach(p => { const d = DEFAULT_PLANS.find(x => x.id === p.id); if (d && d.quick && p.quick === undefined) { p.quick = true; ch = true; } });
+  return ch;
+}
+
 function initial() {
   return { version: VERSION, settings: { ...DEFAULT_SETTINGS }, plans: clone(DEFAULT_PLANS), activePlanId: DEFAULT_PLANS[0].id, history: [], hiddenBuiltins: [] };
 }
@@ -196,9 +203,10 @@ export const store = {
     for (const p of DEFAULT_PLANS) if (!s.plans.some(x => x.id === p.id) && !s.hiddenBuiltins.includes(p.id)) s.plans.push(clone(p));
     const starsOld = namesOld || s.plans.some(p => typeof p.starred !== 'boolean') || !Array.isArray(s.starOrder) || !s.adjust;
     migrateStars(s);
+    const quickCh = migrateQuick(s);
     if (!s.plans.some(p => p.id === s.activePlanId)) s.activePlanId = s.plans[0] ? s.plans[0].id : null;
     this.state = s;
-    if (migrated || needProgress || ringOld || ring6Old || starsOld) this.save();
+    if (migrated || needProgress || ringOld || ring6Old || starsOld || quickCh) this.save();
     return s;
   },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.state)); } catch (e) { console.warn(e); } },

@@ -259,7 +259,7 @@ function applyHealth(h, pidHint) {
 
 // ── destacados (★) y rotación: el plan grande de Inicio es el siguiente destacado tras el último que terminaste
 const starBtn = (pl, cls = '') => `<button class="starbtn ${pl.starred ? 'on' : ''} ${cls}" data-a="toggleStar" data-id="${pl.id}" aria-pressed="${!!pl.starred}" aria-label="${pl.starred ? 'Quitar de destacados' : 'Destacar'}">${pl.starred ? I.starFill : I.star}</button>`;
-const planRow = pl => `<div class="row planrow"><button class="plrow-main" data-a="openPlan" data-id="${pl.id}"><span class="ri"><span class="ri-dot">${I.play}</span></span><span class="rt"><span class="rtt">${esc(pl.name)}${isDuo(pl) ? ' <span class="pill">Dúo</span>' : ''}</span><span class="rts">${pl.sections.length} ${pl.sections.length === 1 ? 'bloque' : 'bloques'} · ${planMins(pl)}</span></span></button>${starBtn(pl)}</div>`;
+const planRow = pl => `<div class="row planrow ${pl.quick ? 'quick' : ''}"><button class="plrow-main" data-a="openPlan" data-id="${pl.id}"><span class="ri">${pl.quick ? `<span class="ri-moon">${I.moon}</span>` : `<span class="ri-dot">${I.play}</span>`}</span><span class="rt"><span class="rtt">${esc(pl.name)}${isDuo(pl) ? ' <span class="pill">Dúo</span>' : ''}</span><span class="rts">${pl.quick ? `${planMins(pl)} · ${esc(pl.subtitle || '').replace(/ ?·? ?\d+ min$/, '')}` : `${pl.sections.length} ${pl.sections.length === 1 ? 'bloque' : 'bloques'} · ${planMins(pl)}`}</span></span></button>${starBtn(pl)}</div>`;
 function nextPlan() {
   const list = store.starred(); if (!list.length) return null;
   const done = profEntries(S().activeProfile).filter(h => h.type !== 'activity' && !h.partial && list.some(q => q.id === h.planId)).sort((a, b) => new Date(b.date) - new Date(a.date))[0];
@@ -335,7 +335,9 @@ const VIEWS = {
       <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}<button class="act-btn" data-a="actAdd" data-id="${s.activeProfile}">${I.plus}Registrar actividad</button></div>`;
     const st = store.starred(), others = st.filter(pl => !p || pl.id !== p.id), arch = s.plans.filter(pl => !pl.starred && (!p || pl.id !== p.id));
     if (others.length) html += group(others.map(planRow), { header: 'Tus planes destacados' });
-    if (arch.length) html += `<div class="group archive"><button class="row archive-head" data-a="toggleArchive" aria-expanded="${!!ui.archiveOpen}"><span class="rt"><span class="rtt">Archivado</span><span class="rts">${arch.length} ${arch.length === 1 ? 'plan' : 'planes'} sin destacar</span></span><span class="chev ${ui.archiveOpen ? 'open' : ''}">${I.chevR}</span></button>${ui.archiveOpen ? arch.map(planRow).join('') : ''}</div>`;
+    const archQ = arch.filter(pl => pl.quick), archO = arch.filter(pl => !pl.quick);
+    const archBody = archO.map(planRow).join('') + (archQ.length ? `<div class="arch-sub">${I.moon}<span>Rápidos · lunas</span><em>5–12 min</em></div>${archQ.map(planRow).join('')}` : '');
+    if (arch.length) html += `<div class="group archive"><button class="row archive-head" data-a="toggleArchive" aria-expanded="${!!ui.archiveOpen}"><span class="rt"><span class="rtt">Archivado</span><span class="rts">${arch.length} ${arch.length === 1 ? 'plan' : 'planes'} sin destacar</span></span><span class="chev ${ui.archiveOpen ? 'open' : ''}">${I.chevR}</span></button>${ui.archiveOpen ? archBody : ''}</div>`;
     html += group([row({ icon: `<span class="ri-plus">${I.plus}</span>`, title: '<span class="accent">Crear plan nuevo</span>', a: 'newPlan' })], { header: others.length || arch.length ? '' : 'Tus planes' });
     const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
     return { title: `Hola, ${store.active.name || ''}`.trim(), kicker: cap(dateStr), large: true, html, titleRight: streakChip(s.activeProfile) };
