@@ -4,7 +4,7 @@ import { entriesOf, replayMilestones } from './progress.js';
 import { cleanReminder } from './health.js';
 
 const KEY = 'ptw.state.v1';   // no cambiar: el esquema se versiona con `state.version`
-export const VERSION = 7;     // 2 = perfiles (v1.4) · 3 = tema/apariencia, meta semanal, hápticos (v1.5) · 4 = calorías, cuerpo, hitos (v1.6) · 5 = recordatorios por perfil y Salud (v1.8) · 6 = aro: ejercicios separados (v1.11) · 7 = aro: seis posiciones quietas (v1.12)
+export const VERSION = 8;     // 2 = perfiles (v1.4) · 3 = tema/apariencia, meta semanal, hápticos (v1.5) · 4 = calorías, cuerpo, hitos (v1.6) · 5 = recordatorios por perfil y Salud (v1.8) · 6 = aro: ejercicios separados (v1.11) · 7 = aro: seis posiciones quietas (v1.12) · 8 = nombres espaciales, planes destacados (★) y ajustes tras entrenar (v1.16)
 
 export const DEFAULT_SETTINGS = {
   name: 'Anita',
@@ -134,6 +134,36 @@ function migrateRing6(s) {
   }
 }
 
+// v7 → v8 (v1.16): los planes incluidos se renombran (el id no cambia). La copia guardada solo se renombra si el nombre sigue siendo
+// el original (si la usuaria lo cambió, no se toca); el subtítulo viejo pasa al nuevo solo si tampoco lo editó.
+const OLD_NAMES = {
+  'dynamic-reset-3x3': ['Dynamic Reset 3×3', 'Postura, hombro protegido y fuerza'],
+  'cuerpo-completo-20': ['Cuerpo completo 20 min', 'Peso corporal, sin implementos'],
+  'gluteos-piernas-bandas': ['Glúteos y piernas con bandas', 'Mini banda, glúteo medio y mayor'],
+  'tren-superior-mancuernas': ['Tren superior con mancuernas', 'Amigable con el hombro'],
+  'core-postura': ['Core y postura', 'Abdomen profundo y espalda alta'],
+  'movilidad-10': ['Movilidad 10 min', 'Caderas, columna y hombros'],
+};
+function migrateNames(s) {
+  for (const p of s.plans) {
+    const old = OLD_NAMES[p.id], def = DEFAULT_PLANS.find(d => d.id === p.id);
+    if (!old || !def || p.name !== old[0]) continue;
+    p.name = def.name;
+    if (p.subtitle === old[1]) p.subtitle = def.subtitle;
+  }
+}
+// Destacados (★): `plan.starred` (boolean) + `state.starOrder` (ids en el orden de la rotación). Idempotente: solo rellena lo que falta.
+// Los planes incluidos usan su valor por defecto; los propios de la usuaria nacen destacados.
+function migrateStars(s) {
+  s.plans.forEach(p => { if (typeof p.starred !== 'boolean') { const d = DEFAULT_PLANS.find(x => x.id === p.id); p.starred = d ? !!d.starred : true; } });
+  const order = (Array.isArray(s.starOrder) ? s.starOrder : []).filter(id => s.plans.some(p => p.id === id));
+  const first = ['dynamic-reset-3x3', 'andromeda', 'via-lactea'];   // la rotación de Anita: Orión → Andrómeda → Vía Láctea
+  [...first.filter(id => s.plans.some(p => p.id === id)), ...s.plans.map(p => p.id)].forEach(id => { if (!order.includes(id)) order.push(id); });
+  s.starOrder = order;
+  if (!s.adjust || typeof s.adjust !== 'object') s.adjust = { dismissed: {} };
+  if (!s.adjust.dismissed) s.adjust.dismissed = {};
+}
+
 function initial() {
   return { version: VERSION, settings: { ...DEFAULT_SETTINGS }, plans: clone(DEFAULT_PLANS), activePlanId: DEFAULT_PLANS[0].id, history: [], hiddenBuiltins: [] };
 }
@@ -159,12 +189,16 @@ export const store = {
     if (ringOld) migrateRing(s);
     const ring6Old = (s.version || 1) < 7;
     if (ring6Old) migrateRing6(s);
+    const namesOld = (s.version || 1) < 8;
+    if (namesOld) migrateNames(s);
     s.version = VERSION;
     // agrega planes nuevos que vengan con la app (sin pisar los editados)
     for (const p of DEFAULT_PLANS) if (!s.plans.some(x => x.id === p.id) && !s.hiddenBuiltins.includes(p.id)) s.plans.push(clone(p));
+    const starsOld = namesOld || s.plans.some(p => typeof p.starred !== 'boolean') || !Array.isArray(s.starOrder) || !s.adjust;
+    migrateStars(s);
     if (!s.plans.some(p => p.id === s.activePlanId)) s.activePlanId = s.plans[0] ? s.plans[0].id : null;
     this.state = s;
-    if (migrated || needProgress || ringOld || ring6Old) this.save();
+    if (migrated || needProgress || ringOld || ring6Old || starsOld) this.save();
     return s;
   },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.state)); } catch (e) { console.warn(e); } },
@@ -174,7 +208,19 @@ export const store = {
   restoreBuiltin(id) {
     const orig = DEFAULT_PLANS.find(p => p.id === id); if (!orig) return;
     const i = this.state.plans.findIndex(p => p.id === id);
+    const keep = i >= 0 ? this.state.plans[i].starred : undefined;
     if (i >= 0) this.state.plans[i] = clone(orig); else this.state.plans.push(clone(orig));
+    if (typeof keep === 'boolean') this.state.plans[i >= 0 ? i : this.state.plans.length - 1].starred = keep;
+    migrateStars(this.state); this.save();
+  },
+  // planes destacados en el orden de la rotación
+  starred() {
+    const s = this.state, ids = [...s.starOrder, ...s.plans.map(p => p.id)].filter((id, i, a) => a.indexOf(id) === i);
+    return ids.map(id => s.plans.find(p => p.id === id)).filter(p => p && p.starred);
+  },
+  setStar(id, on) {
+    const s = this.state, p = s.plans.find(x => x.id === id); if (!p) return;
+    p.starred = !!on; s.starOrder = s.starOrder.filter(x => x !== id); s.starOrder.push(id);
     this.save();
   },
   isBuiltin(id) { return DEFAULT_PLANS.some(p => p.id === id); },
@@ -182,7 +228,7 @@ export const store = {
   importJSON(txt) {
     const d = JSON.parse(txt);
     if (!Array.isArray(d.plans)) throw new Error('Archivo no válido');
-    this.state = { version: Number.isInteger(d.version) && d.version >= 1 && d.version <= VERSION ? d.version : 1, settings: { ...DEFAULT_SETTINGS, ...d.settings }, plans: d.plans, activePlanId: d.activePlanId, history: d.history || [], hiddenBuiltins: d.hiddenBuiltins || [], profiles: d.profiles, activeProfile: d.activeProfile };
+    this.state = { version: Number.isInteger(d.version) && d.version >= 1 && d.version <= VERSION ? d.version : 1, settings: { ...DEFAULT_SETTINGS, ...d.settings }, plans: d.plans, activePlanId: d.activePlanId, history: d.history || [], hiddenBuiltins: d.hiddenBuiltins || [], profiles: d.profiles, activeProfile: d.activeProfile, starOrder: d.starOrder, adjust: d.adjust };
     this.save(); this.load();
   },
   // Pide al navegador no borrar los datos (Safari puede borrar datos de sitios no usados en 7 días;

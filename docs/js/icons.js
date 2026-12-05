@@ -41,5 +41,13 @@ export const I = {
   expand: s(`<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" ${st}/>`),
   bell: s(`<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15zM10 20.5a2 2 0 004 0" ${st}/>`),
   heart: s(`<path d="M12 20s-7.5-4.6-7.5-10.1A4.3 4.3 0 0112 7.4a4.3 4.3 0 017.5 2.5C19.5 15.4 12 20 12 20z" ${st}/>`),
+  star: s(`<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6 6.9 19.3l1-5.7-4.1-4 5.7-.8z" ${st}/>`),
+  starFill: s('<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6 6.9 19.3l1-5.7-4.1-4 5.7-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'),
+  bike: s(`<circle cx="5.5" cy="16" r="3.5" ${st}/><circle cx="18.5" cy="16" r="3.5" ${st}/><path d="M5.5 16L9 8h5l4.5 8M9 8L12 16h6.5M13 5h3" ${st}/>`),
+  walk: s(`<circle cx="13" cy="4.5" r="2" fill="currentColor"/><path d="M12 9l-2.5 4 3 2.5L11 21M12 9l4 2.5 2 3M12.5 9.5L9 8l-2.5 3.5M13 15.5l3 5.5" ${st}/>`),
+  run: s(`<circle cx="14.5" cy="4.5" r="2" fill="currentColor"/><path d="M13 9l-4 2.5-2 3.5M13 9l3.5 3 3.5.5M13 9l-1 5 3.5 3 .5 4M12 14l-3.5 3.5-3 .5" ${st}/>`),
+  swim: s(`<circle cx="16" cy="6.5" r="2" fill="currentColor"/><path d="M4 12.5l5-3 4.5 2.5 2.5-1M3 17c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1" ${st}/>`),
+  yoga: s(`<circle cx="12" cy="5" r="2" fill="currentColor"/><path d="M12 8.5v5M4.5 10l7.5 1.5 7.5-1.5M12 13.5l-5 6M12 13.5l5 6" ${st}/>`),
+  pulse: s(`<path d="M3 12h4l2.5-6 4 12 2.5-6H21" ${st}/>`),
   download: s(`<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" ${st}/>`),
 };

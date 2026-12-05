@@ -111,7 +111,7 @@ export function buildSteps(plan, settings, onlySection = null) {
 }
 
 // Series largas (p. ej. 20–25 repeticiones) duran más que la estimación base: ~2,5 s por repetición como mínimo.
-const repsEst = (s, settings) => Math.max(settings.repSecondsEstimate, Math.round((s.repsMax || 0) * 2.5));
+export const repsEst = (s, settings) => Math.max(settings.repSecondsEstimate, Math.round((s.repsMax || 0) * 2.5));
 export function estimateSecs(steps, settings) {
   return steps.reduce((a, s) => a + (s.secs != null ? s.secs : (s.type === 'work' ? repsEst(s, settings) : 0)), 0);
 }

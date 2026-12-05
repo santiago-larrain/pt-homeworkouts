@@ -1,7 +1,7 @@
 import { MOVES, MOVE_BY_ID, CATEGORIES, EQUIPMENT } from '../data/catalog.js';
 import { DEFAULT_PLANS } from '../data/plans.js';
 import { store, uid, clone, todayISO } from './store.js';
-import { buildSteps, estimateSecs, sectionEstimate, doseOf, doseText, fmtSecs, clock, isDuo, unitText } from './engine.js';
+import { buildSteps, estimateSecs, repsEst, sectionEstimate, doseOf, doseText, fmtSecs, clock, isDuo, unitText } from './engine.js';
 import { configure as configureAudio, unlock as unlockAudio, sfx, say } from './audio.js';
 import { I } from './icons.js';
 import { Animator, stillURL } from './rig/anim.js';
@@ -78,8 +78,7 @@ const planMins = p => fmtMin(estimateSecs(buildSteps(p, set()), set()));
 const kcalOpts = () => ({ corrected: set().kcalCorrected !== false, load: set().kcalLoad !== false });
 const moveLookup = id => MOVE_BY_ID[id];
 function stepItems(steps, who = 0) {
-  const rep = set().repSecondsEstimate;
-  return steps.filter(s => s.type !== 'done').map(s => ({ secs: s.secs != null ? s.secs : (s.type === 'work' ? rep : 0), kind: s.type === 'work' ? 'work' : 'rest', moveId: s.type === 'work' ? (s.duo ? (who ? s.b.move.id : s.a.move.id) : s.move.id) : null }));
+  return steps.filter(s => s.type !== 'done').map(s => ({ secs: s.secs != null ? s.secs : (s.type === 'work' ? repsEst(s, set()) : 0), kind: s.type === 'work' ? 'work' : 'rest', moveId: s.type === 'work' ? (s.duo ? (who ? s.b.move.id : s.a.move.id) : s.move.id) : null }));
 }
 // kcal estimadas de un plan para el perfil activo (en planes en pareja, para su lugar en el plan; si no participa, la persona 1)
 function planKcal(p, onlySection = null) {
@@ -256,10 +255,20 @@ function applyHealth(h, pidHint) {
   return [h.kg && fmtKg(h.kg), h.cm && `${fmt1(h.cm)} cm`].filter(Boolean).join(' · ') + (S().profiles.length > 1 ? ` · ${pr.name}` : '');
 }
 
+// ── destacados (★) y rotación: el plan grande de Inicio es el siguiente destacado tras el último que terminaste
+const starBtn = (pl, cls = '') => `<button class="starbtn ${pl.starred ? 'on' : ''} ${cls}" data-a="toggleStar" data-id="${pl.id}" aria-pressed="${!!pl.starred}" aria-label="${pl.starred ? 'Quitar de destacados' : 'Destacar'}">${pl.starred ? I.starFill : I.star}</button>`;
+const planRow = pl => `<div class="row planrow"><button class="plrow-main" data-a="openPlan" data-id="${pl.id}"><span class="ri"><span class="ri-dot">${I.play}</span></span><span class="rt"><span class="rtt">${esc(pl.name)}${isDuo(pl) ? ' <span class="pill">Dúo</span>' : ''}</span><span class="rts">${pl.sections.length} ${pl.sections.length === 1 ? 'bloque' : 'bloques'} · ${planMins(pl)}</span></span></button>${starBtn(pl)}</div>`;
+function nextPlan() {
+  const list = store.starred(); if (!list.length) return null;
+  const done = profEntries(S().activeProfile).filter(h => h.type !== 'activity' && !h.partial && list.some(q => q.id === h.planId)).sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+  if (!done) return list[0];
+  return list[(list.findIndex(q => q.id === done.planId) + 1) % list.length];
+}
+
 // ───────────────────────── VISTAS
 const VIEWS = {
   home() {
-    const s = S(), p = store.plan(s.activePlanId) || s.plans[0];
+    const s = S(), p = nextPlan() || store.plan(s.activePlanId) || s.plans[0];
     const now = today(), goal = goalOf(s.activeProfile);
     const week = weekSessions(), trainedDays = new Set(week.map(h => (new Date(h.date).getDay() + 6) % 7));
     const dateStr = now.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -273,7 +282,7 @@ const VIEWS = {
       const nSec = p.sections.filter(x => x.items.length).length, eq = equipOf(p);
       const thumbs = [...new Set(p.sections.flatMap(x => x.items.map(it => it.move)))].map(id => MOVE_BY_ID[id]).filter(Boolean).slice(0, 4);
       const pp0 = isDuo(p) ? people(p) : null;
-      html += `<div class="card today"><div class="today-top"><p class="eyebrow">${s.history.length ? 'Tu entrenamiento' : 'Para empezar'}${isDuo(p) ? ' · en pareja' : ''}</p><div class="thumbstack">${thumbs.map(m => thumb(m, 1, pp0 ? pp0[0].model : undefined)).join('')}</div></div>
+      html += `<div class="card today"><div class="today-top"><p class="eyebrow">${s.history.length ? 'Te toca hoy' : 'Para empezar'}${isDuo(p) ? ' · en pareja' : ''}</p><div class="thumbstack">${thumbs.map(m => thumb(m, 1, pp0 ? pp0[0].model : undefined)).join('')}</div></div>
         <h2>${esc(p.name)}</h2><p class="sub">${esc(isDuo(p) ? people(p).map(x => x.name).join(' + ') : (p.subtitle || ''))}</p>
         <div class="mchips eqrow ${ui.eqOpen.home ? 'open' : ''}"><span class="mchip">${I.clock}${planMins(p)}</span>${kcalChip(planKcal(p))}<span class="mchip">${I.grid}${nSec} ${nSec === 1 ? 'bloque' : 'bloques'}</span>${eqChips(eq.length ? eq : ['ninguno'], 'home', { plan: p.id })}</div>
         <button class="btn primary cta big" data-a="start" data-id="${p.id}">${I.play}Comenzar</button>
@@ -283,9 +292,10 @@ const VIEWS = {
     html += `<div class="card week"><div class="wk-top"><p class="wk-num"><b>${week.length}</b> de ${goal} esta semana</p><span class="wk-msg">${week.length >= goal ? '¡Meta cumplida!' : week.length ? `Te ${left === 1 ? 'falta 1' : `faltan ${left}`}` : 'Cuando quieras'}</span></div>
       <div class="wk-bar" role="img" aria-label="${week.length} de ${goal} sesiones esta semana"><i style="width:${Math.min(100, Math.round(week.length / goal * 100))}%"></i></div>
       <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}</div>`;
-    const others = s.plans.filter(pl => !p || pl.id !== p.id);
-    html += group([...others.map(pl => row({ icon: `<span class="ri-dot">${I.play}</span>`, title: esc(pl.name) + (isDuo(pl) ? ' <span class="pill">Dúo</span>' : ''), sub: `${pl.sections.length} ${pl.sections.length === 1 ? 'bloque' : 'bloques'} · ${planMins(pl)}`, chev: true, a: 'openPlan', data: `data-id="${pl.id}"` })),
-      row({ icon: `<span class="ri-plus">${I.plus}</span>`, title: '<span class="accent">Crear plan nuevo</span>', a: 'newPlan' })], { header: others.length ? 'Otros planes' : 'Tus planes' });
+    const st = store.starred(), others = st.filter(pl => !p || pl.id !== p.id), arch = s.plans.filter(pl => !pl.starred && (!p || pl.id !== p.id));
+    if (others.length) html += group(others.map(planRow), { header: 'Tus planes destacados' });
+    if (arch.length) html += `<div class="group archive"><button class="row archive-head" data-a="toggleArchive" aria-expanded="${!!ui.archiveOpen}"><span class="rt"><span class="rtt">Archivo</span><span class="rts">${arch.length} ${arch.length === 1 ? 'plan' : 'planes'} sin destacar</span></span><span class="chev ${ui.archiveOpen ? 'open' : ''}">${I.chevR}</span></button>${ui.archiveOpen ? arch.map(planRow).join('') : ''}</div>`;
+    html += group([row({ icon: `<span class="ri-plus">${I.plus}</span>`, title: '<span class="accent">Crear plan nuevo</span>', a: 'newPlan' })], { header: others.length || arch.length ? '' : 'Tus planes' });
     const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
     return { title: `Hola, ${store.active.name || ''}`.trim(), kicker: cap(dateStr), large: true, html };
   },
@@ -294,7 +304,7 @@ const VIEWS = {
     const p = store.plan(t.id);
     if (!p) return { title: 'Plan', html: '<p class="empty">Este plan ya no existe.</p>' };
     const editing = !!ui.editing[p.id], duo = isDuo(p), pp = people(p);
-    const right = `<button class="navbtn strong" data-a="toggleEdit" data-id="${p.id}">${editing ? 'Listo' : 'Editar'}</button>`;
+    const right = `${starBtn(p, 'nav')}<button class="navbtn strong" data-a="toggleEdit" data-id="${p.id}">${editing ? 'Listo' : 'Editar'}</button>`;
     let html;
     if (editing) {
       html = `<div class="plan-head edit-head"><input class="t" data-in="planName" data-p="${p.id}" value="${esc(p.name)}" placeholder="Nombre del plan" maxlength="40" aria-label="Nombre del plan" autocomplete="off"><input class="s" data-in="planSub" data-p="${p.id}" value="${esc(p.subtitle || '')}" placeholder="Descripción (opcional)" maxlength="60" aria-label="Descripción" autocomplete="off"></div>`;
@@ -786,7 +796,7 @@ function pickerHTML() {
 function planSave() { store.save(); render(); warmFrames(); }
 const newItem = (id, duo) => duo ? { move: id, dose: clone(MOVE_BY_ID[id].dose), b: { move: id, dose: clone(MOVE_BY_ID[id].dose) } } : { move: id, dose: clone(MOVE_BY_ID[id].dose) };
 function toDuo(p) {
-  const c = clone(p); c.id = uid(); c.mode = 'duo'; c.builtin = false; c.name = `${p.name} · en pareja`;
+  const c = clone(p); c.id = uid(); c.mode = 'duo'; c.builtin = false; c.name = `${p.name} · en pareja`; c.starred = true;
   c.people = defaultPeople();
   c.sections.forEach(sec => sec.items.forEach(it => { it.dose = clone(doseOf(it)); it.b = { move: it.move, dose: clone(it.dose) }; }));
   return c;
@@ -830,6 +840,8 @@ const A = {
   showPos: el => { stopAnim(); ui.moveShow[el.dataset.id] = +el.dataset.v; render(); },
   animMove: el => { const id = el.dataset.id; if (anim && anim.id === id) { stopAnim(); } else { stopAnim(); anim = { id }; } render(); },
   goalStep: el => { const pr = store.active; pr.weeklyGoal = clamp(goalOf(pr.id) + +el.dataset.d, 1, 7); store.save(); render(); },
+  toggleStar: el => { const pl = store.plan(el.dataset.id); if (!pl) return; store.setStar(pl.id, !pl.starred); render(); toast(pl.starred ? `«${pl.name}» destacado` : `«${pl.name}» al Archivo`); },
+  toggleArchive: () => { ui.archiveOpen = !ui.archiveOpen; render(); },
   mmPerson: el => { ui.mmPerson[el.dataset.p] = +el.dataset.v; render(); },
   mmRange: el => { ui.mmRange = el.dataset.v; render(); },
   mmBig: el => {
@@ -869,9 +881,9 @@ const A = {
   planMenu: el => {
     const p = store.plan(el.dataset.id), s = S();
     const acts = [];
-    if (s.activePlanId !== p.id) acts.push({ label: 'Sugerir en Entrenar', fn: () => { s.activePlanId = p.id; planSave(); toast('Aparecerá en Entrenar'); } });
+    acts.push({ label: p.starred ? 'Quitar de destacados (★)' : 'Destacar (★)', fn: () => { store.setStar(p.id, !p.starred); render(); toast(p.starred ? 'Plan destacado' : 'Plan en el Archivo'); } });
     if (isDuo(p)) acts.push({ label: 'Participantes', fn: () => openSheet(peopleSheetHTML(p.id), { onClose: render }) });
-    acts.push({ label: 'Duplicar', fn: () => { const c = clone(p); c.id = uid(); c.name = p.name + ' (copia)'; c.builtin = false; s.plans.push(c); store.save(); push('plan', { id: c.id }); toast('Plan duplicado'); } });
+    acts.push({ label: 'Duplicar', fn: () => { const c = clone(p); c.id = uid(); c.name = p.name + ' (copia)'; c.builtin = false; c.starred = true; s.plans.push(c); store.save(); push('plan', { id: c.id }); toast('Plan duplicado'); } });
     if (!isDuo(p)) acts.push({ label: 'Crear versión en pareja', fn: () => { const c = toDuo(p); s.plans.push(c); store.save(); push('plan', { id: c.id }); toast('Plan en pareja creado'); } });
     if (store.isBuiltin(p.id)) acts.push({ label: 'Restaurar plan original', destructive: true, fn: () => { store.restoreBuiltin(p.id); render(); toast('Plan restaurado'); } });
     if (s.plans.length > 1) acts.push({ label: 'Eliminar plan', destructive: true, fn: () => {
@@ -1043,9 +1055,9 @@ function newPlanHTML() {
 }
 // nombre → movimientos → listo: crea el plan con un bloque por defecto (circuito de 3 rondas, 45 s) y abre el selector
 function createPlan(mode, name) {
-  const p = { id: uid(), name, subtitle: '', frequency: '', mode, sections: [{ id: uid(), name: 'Bloque 1', kind: 'circuit', rounds: 3, rest: 45, items: [] }] };
+  const p = { id: uid(), name, subtitle: '', frequency: '', mode, starred: true, sections: [{ id: uid(), name: 'Bloque 1', kind: 'circuit', rounds: 3, rest: 45, items: [] }] };
   if (mode === 'duo') p.people = defaultPeople();
-  S().plans.push(p); store.save(); ui.editing[p.id] = true;
+  S().plans.push(p); S().starOrder.push(p.id); store.save(); ui.editing[p.id] = true;
   closeSheet();
   nav.tab = 'train'; push('plan', { id: p.id });
   setTimeout(() => A.addMoves({ dataset: { p: p.id, s: '0' } }), 320);
