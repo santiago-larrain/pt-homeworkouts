@@ -16,7 +16,7 @@ export const monthName = (y, m) => cap(new Date(y, m, 15).toLocaleDateString('es
 export function recapMessage(r, name = '') {
   const n = name ? `${name}, ` : '';
   const next = monthName(r.month === 11 ? r.year + 1 : r.year, (r.month + 1) % 12).toLowerCase();
-  if (r.currentStreak >= 4) return `${n}ya es un hábito, ¡y se nota! Qué constancia.`;
+  if (r.currentStreak >= 8) return `${n}ya es un hábito, ¡y se nota! Qué constancia.`;
   if (r.activeDays >= 12) return `${n}¡qué constancia! Te moviste ${r.activeDays} días distintos.`;
   if (r.entries >= 8) return `${n}${r.entries} entrenamientos en un mes. ¡Eso es compromiso!`;
   if (r.bikeKm >= 20) return `${n}${String(r.bikeKm).replace('.', ',')} km en bici. ¡Qué ruta!`;
@@ -96,7 +96,7 @@ export function drawRecap(r, { name = '', accent = '#E0457B' } = {}) {
   }
   // racha
   if (r.currentStreak >= 1) {
-    const label = `${r.currentStreak} ${r.currentStreak === 1 ? 'semana' : 'semanas'} de racha`;
+    const label = `${r.currentStreak} ${r.currentStreak === 1 ? 'día' : 'días'} de racha`;
     ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(label).width, fw = 66, total = fw + 20 + tw, x0 = (W - total) / 2;
     flame(ctx, x0 + fw / 2, y + 6, 86, light, null);
     const n = String(r.currentStreak); ctx.fillStyle = mix(accent, '#000', 0.55); ctx.textAlign = 'center'; ctx.font = `800 ${n.length > 1 ? 30 : 40}px ${FONT}`; ctx.fillText(n, x0 + fw / 2 + 2, y + 24);

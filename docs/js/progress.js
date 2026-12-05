@@ -31,14 +31,25 @@ export function bestStreak(entries, goal) {
   return best;
 }
 
-// Racha base: semanas seguidas con al menos 1 sesión (completa o parcial, igual que la meta semanal) o actividad.
-// La semana en curso suma si ya tiene una; si aún no, no rompe la racha (se cuenta desde la anterior). `best` = mejor racha histórica.
+// Racha (v1.19): se MANTIENE mientras cada semana (lunes a domingo) tenga al menos 1 día con sesión o actividad;
+// la semana en curso no la rompe hasta que termina (si entrenó el lunes, tiene hasta el domingo de la semana siguiente).
+// El NÚMERO suma un punto por cada DÍA distinto con ejercicio dentro de esa racha (2 días en una semana = +2).
+// Devuelve {n: días de la racha actual, weeks: semanas que abarca, curDone: esta semana ya tiene un día, best: mejor racha (días)}.
+function dayWeekMap(entries) {
+  const m = new Map(); // semana → Set de días (AAAA-MM-DD)
+  entries.forEach(h => { const k = weekKey(h.date); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(localISO(h.date)); });
+  return m;
+}
 export function baselineStreak(entries, now = new Date()) {
-  const wc = weekCounts(entries), has = k => (wc.get(k) || 0) >= 1;
-  const cur = weekKey(now), curDone = has(cur);
-  let w = curDone ? cur : prevWeek(cur), n = 0;
-  while (has(w)) { n++; w = prevWeek(w); }
-  return { n, curDone, best: Math.max(n, bestStreak(entries, 1)) };
+  const dm = dayWeekMap(entries), days = k => (dm.get(k) ? dm.get(k).size : 0);
+  const cur = weekKey(now), curDone = days(cur) >= 1;
+  let w = curDone ? cur : prevWeek(cur), n = 0, weeks = 0;
+  while (days(w) >= 1) { n += days(w); weeks++; w = prevWeek(w); }
+  let best = 0, run = 0, prev = null;
+  [...dm.keys()].filter(k => days(k) >= 1).sort((a, b) => a - b).forEach(k => {
+    run = prev !== null && prevWeek(k) === prev ? run + days(k) : days(k); prev = k; best = Math.max(best, run);
+  });
+  return { n, weeks, curDone, best: Math.max(n, best) };
 }
 // Últimas `k` semanas (la más antigua primero) con si tuvieron actividad.
 export function recentWeeks(entries, k = 8, now = new Date()) {
