@@ -10,6 +10,7 @@ import { sessionKcal, kcalText, activityKcal, ACTIVITIES, ACTIVITY_BY_ID, INTENS
 import { muscleLoad, muscleLoadFromMoves, topMuscles, mountMuscleMap, muscleMapSVG, muscleLegendHTML, injectMuscleMapCSS, mmDarkVars } from './musclemap.js';
 import { MUSCLES, GROUPS as MUSCLE_GROUPS, canonicalMuscles } from '../data/muscles.js';
 import { HEALTH, hasInstallURL, DAY_ORDER, DAY_LABEL, DAY_NAME, daysText, cleanReminder, shortcutURL, remindersPayload, importPayload, logPayload, parseHealth, healthFromSearch, buildICS, appStartURL } from './health.js';
+import { SUGGESTED, SPOTIFY_PREFIX, validSpotifyURL, spotifyBadge } from './music.js';
 import { drawRecap, shareRecap, monthName } from './recap.js';
 import { baselineStreak, monthRecap, recentWeeks, entriesOf, localISO, streakWeeks as streakWeeksOf, weekCounts, newMilestones, MILESTONES, MILESTONE_BY_ID } from './progress.js';
 
@@ -330,6 +331,7 @@ const VIEWS = {
         <button class="btn primary cta big" data-a="start" data-id="${p.id}">${I.play}Comenzar</button>
         <button class="btn plain" data-a="openPlan" data-id="${p.id}">Ver plan</button></div>`;
     }
+    html += group([row({ icon: `<span class="ri-sp">${spotifyBadge()}</span>`, title: 'Música', sub: 'Playlists de Spotify para entrenar', a: 'musicOpen', chev: true })], { cls: 'music-group' });
     const left = Math.max(0, goal - week.length);
     html += `<div class="card week"><div class="wk-top"><p class="wk-num"><b>${week.length}</b> de ${goal} esta semana</p><span class="wk-msg">${week.length >= goal ? '¡Meta cumplida!' : week.length ? `Te ${left === 1 ? 'falta 1' : `faltan ${left}`}` : 'Cuando quieras'}</span></div>
       <div class="wk-bar" role="img" aria-label="${week.length} de ${goal} sesiones esta semana"><i style="width:${Math.min(100, Math.round(week.length / goal * 100))}%"></i></div>
@@ -444,7 +446,7 @@ const VIEWS = {
       segRow('Ritmo en pareja', st.duoGovern === 'time' ? 'Las repeticiones se pasan a segundos y se usa el ejercicio más largo.' : 'Si alguien hace repeticiones, el reloj espera a que ambas toquen «Hecho».', 'duoGovern', [['time', 'Manda el tiempo'], ['reps', 'Mandan las reps']], st.duoGovern),
       row({ title: 'Más opciones', sub: 'Cambio de lado, repeticiones, pantalla', a: 'openMore', chev: true }),
     ], { header: 'Entrenamiento', footer: 'Los cambios se aplican de inmediato, también durante un entrenamiento (botón ⚙︎ del reproductor).' });
-    html += soundGroup(st);
+    html += soundGroup(st, true);
     html += group([
       segRow('Tema', 'Auto usa rosa para perfiles de mujer y estándar para hombres.', 'theme', [['auto', 'Auto'], ['rosa', 'Rosa'], ['estandar', 'Estándar']], st.theme),
       segRow('Modo', null, 'appearance', [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], st.appearance),
@@ -520,7 +522,7 @@ const VIEWS = {
 // fila con título (y ayuda) y un control segmentado a todo el ancho debajo
 const segRow = (title, sub, k, opts, cur) => `<div class="row stack"><span class="rt"><span class="rtt">${title}</span>${sub ? `<span class="rts">${sub}</span>` : ''}</span>${seg('setSeg', `data-k="${k}"`, opts, cur)}</div>`;
 
-function soundGroup(st) {
+function soundGroup(st, music = false) {
   return group([
     row({ title: 'Sonidos', right: toggle('set:sound', st.sound) }),
     row({ title: 'Volumen', right: `<input type="range" min="0.1" max="1" step="0.1" value="${st.volume}" data-in="set:volume" class="slider" aria-label="Volumen">` }),
@@ -528,6 +530,7 @@ function soundGroup(st) {
     row({ title: 'Voz guía', sub: 'Anuncia cada ejercicio en voz alta', right: toggle('set:voice', st.voice) }),
     row({ title: 'Hápticos', sub: 'Vibración breve en los cambios. En iPhone el navegador no la permite.', right: toggle('set:haptics', st.haptics) }),
     row({ title: 'Probar sonido', a: 'testSound', right: I.speaker, cls: 'accent-row' }),
+    ...(music ? [row({ icon: `<span class="ri-sp">${spotifyBadge()}</span>`, title: 'Música', sub: 'Playlists de Spotify', a: 'musicOpen', chev: true })] : []),
   ], { header: 'Sonido y voz' });
 }
 function timesGroup(st) {
@@ -744,6 +747,24 @@ function streakSheetHTML(pid) {
 }
 const goalOf = pid => Math.min(7, Math.max(1, store.profile(pid).weeklyGoal || set().weeklyGoal || 3));
 
+// ── Música (Spotify): las propias primero, luego las sugeridas (búsquedas). Se abre en una pestaña nueva.
+const myLists = () => (Array.isArray(set().playlists) ? set().playlists : []).filter(x => x && validSpotifyURL(x.url));
+const plLink = (x, edit) => `<div class="row planrow sp-row"><a class="plrow-main" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="ri"><span class="ri-sp">${spotifyBadge()}</span></span><span class="rt"><span class="rtt">${esc(x.name)}</span></span></a>${edit ? `<button class="starbtn" data-a="musicEdit" data-id="${x.id}" aria-label="Editar ${esc(x.name)}">${I.pencil}</button>` : `<span class="sp-ext">${I.chevR}</span>`}</div>`;
+function musicHTML() {
+  const m = ui.music;
+  if (m && m.mode === 'form') {
+    return `<div class="sheet-head"><button class="navbtn" data-a="musicBack">Cancelar</button><h2>${m.id ? 'Editar playlist' : 'Nueva playlist'}</h2><button class="navbtn strong" data-a="musicSave">Guardar</button></div><div class="sheet-body">
+      ${group([row({ title: 'Nombre', right: `<input class="inline" data-in="musicDraft" data-k="name" value="${esc(m.name)}" placeholder="Mi playlist" maxlength="40" autocomplete="off" aria-label="Nombre">` }), row({ title: 'Enlace', right: `<input class="inline" type="url" data-in="musicDraft" data-k="url" value="${esc(m.url)}" placeholder="https://open.spotify.com/…" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Enlace de Spotify">` })], { footer: 'En Spotify: Compartir → Copiar enlace. Debe empezar con ' + SPOTIFY_PREFIX })}
+      ${m.err ? `<p class="gf err">${esc(m.err)}</p>` : ''}
+      ${m.id ? `<button class="btn plain danger-btn" data-a="musicDel" data-id="${m.id}">Eliminar playlist</button>` : ''}</div>`;
+  }
+  const mine = myLists();
+  return `<div class="sheet-head"><span></span><h2>Música</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">
+    ${mine.length ? group(mine.map(x => plLink(x, true)), { header: 'Mis playlists' }) : ''}
+    ${group(SUGGESTED.map(x => plLink(x, false)), { header: 'Sugeridas', footer: 'Abren una búsqueda de playlists en Spotify (app o web).' })}
+    ${group([row({ icon: `<span class="ri-plus">${I.plus}</span>`, title: '<span class="accent">Agregar mi playlist</span>', a: 'musicAdd' })])}</div>`;
+}
+
 // ── Resumen del mes: tarjeta de logro (canvas → PNG). Sale sola una vez al empezar un mes y siempre está en Historial → calendario.
 const ymKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
 function openRecap(pid, y, m) {
@@ -935,6 +956,21 @@ const A = {
       if (res === 'download') toast('Imagen guardada');
     } catch (e) { toast('No pude crear la imagen'); }
   },
+  musicOpen: () => { ui.music = null; openSheet(musicHTML(), { cls: 'tall', onClose: () => { ui.music = null; } }); },
+  musicAdd: () => { ui.music = { mode: 'form', id: null, name: '', url: '', err: '' }; refreshSheet(musicHTML()); },
+  musicEdit: el => { const x = myLists().find(y => y.id === el.dataset.id); if (!x) return; ui.music = { mode: 'form', id: x.id, name: x.name, url: x.url, err: '' }; refreshSheet(musicHTML()); },
+  musicBack: () => { ui.music = null; refreshSheet(musicHTML()); },
+  musicSave: () => {
+    const m = ui.music; if (!m) return;
+    const name = m.name.trim(), url = m.url.trim();
+    if (!name) { m.err = 'Escribe un nombre.'; refreshSheet(musicHTML()); return; }
+    if (!validSpotifyURL(url)) { m.err = `El enlace debe empezar con ${SPOTIFY_PREFIX}`; refreshSheet(musicHTML()); return; }
+    const arr = Array.isArray(set().playlists) ? set().playlists : (set().playlists = []);
+    const i = arr.findIndex(x => x.id === m.id);
+    if (i >= 0) arr[i] = { ...arr[i], name, url }; else arr.push({ id: uid(), name, url });
+    store.save(); ui.music = null; refreshSheet(musicHTML());
+  },
+  musicDel: el => { set().playlists = (set().playlists || []).filter(x => x.id !== el.dataset.id); store.save(); ui.music = null; refreshSheet(musicHTML()); },
   streakOpen: () => openSheet(streakSheetHTML(S().activeProfile)),
   toggleArchive: () => { ui.archiveOpen = !ui.archiveOpen; render(); },
   actAdd: el => { ui.act = { id: null, pid: el.dataset.id || S().activeProfile, type: 'bici', date: todayISO(), mins: '', km: '', intensity: 'moderada' }; openSheet(actSheetHTML(), { cls: 'tall' }); },
@@ -1198,6 +1234,7 @@ const INPUT = {
   profName: el => { profOf(el.dataset.id).name = el.value.trim() || 'Perfil'; store.save(); },
   profNum: el => { const pr = profOf(el.dataset.id), v = parseFloat(el.value); if (v > 0) pr[el.dataset.k] = el.dataset.k === 'birthYear' ? Math.round(v) : v; else delete pr[el.dataset.k]; store.save(); },
   actDraft: el => { ui.act[el.dataset.k] = el.value; if (ui.act.err) { ui.act.err = ''; const e = $('#sheet-layer .gf.err'); if (e) e.remove(); } const t = $('#actKcal'); if (t) t.textContent = actKcalText(ui.act); },
+  musicDraft: el => { if (!ui.music) return; ui.music[el.dataset.k] = el.value; if (ui.music.err) { ui.music.err = ''; const e = $('#sheet-layer .gf.err'); if (e) e.remove(); } },
   bodyDraft: el => { ui.bodyDraft[el.dataset.k] = el.value; if (ui.bodyDraft.err) { ui.bodyDraft.err = ''; const e = $('#sheet-layer .gf.err'); if (e) e.remove(); } },
   profWeight: el => { // agrega el peso con la fecha de hoy (reemplaza el de hoy si ya existía)
     const pr = profOf(el.dataset.id), v = Math.round(parseFloat(el.value) * 10) / 10, d = todayISO();

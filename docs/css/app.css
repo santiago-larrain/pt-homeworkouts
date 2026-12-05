@@ -756,3 +756,13 @@ input[type="time"].inline { width: auto; min-width: 9.5em; text-align: right; }
 .recap-img { width: min(100%, calc((100vh - 270px) * .8)); aspect-ratio: 4 / 5; border-radius: 26px; box-shadow: var(--sh-3); display: block; }
 .recap-body .btn.big { width: 100%; max-width: 420px; }
 .recap-body .btn.big .i { width: 20px; height: 20px; margin-right: 8px; }
+
+/* Música (Spotify) */
+.music-group { margin-top: var(--s3); }
+.ri-sp { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; }
+.sp-badge { width: 30px; height: 30px; }
+.sp-row .plrow-main { text-decoration: none; color: inherit; }
+.sp-ext { width: var(--hit); display: inline-flex; align-items: center; justify-content: center; color: var(--label3); }
+.sp-ext .i { width: 16px; height: 16px; }
+.danger-btn { color: var(--danger); }
+.sheet-body .gf.err { color: var(--danger); }

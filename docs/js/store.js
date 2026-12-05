@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS = {
   reminders: { on: false, days: [1, 3, 5], time: '19:00' }, // (obsoleto desde v1.8: los recordatorios son por perfil, `profile.reminders`)
   healthShortcut: false,   // v1.8: la usuaria marcó que instaló el Atajo «Entrena» (no se puede detectar desde la web)
   healthLog: false,        // v1.8: ofrecer «Guardar en Salud» al terminar un entrenamiento
+  playlists: [],           // v1.18: playlists de Spotify propias [{id, name, url}] (se muestran antes de las sugeridas)
   reminderOffer: false,    // v1.8: la oferta amable de recordatorios (tras la 2.ª sesión) ya se mostró y se descartó
 };
 
