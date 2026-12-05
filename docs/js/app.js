@@ -10,7 +10,8 @@ import { sessionKcal, kcalText, activityKcal, ACTIVITIES, ACTIVITY_BY_ID, INTENS
 import { muscleLoad, muscleLoadFromMoves, topMuscles, mountMuscleMap, muscleMapSVG, muscleLegendHTML, injectMuscleMapCSS, mmDarkVars } from './musclemap.js';
 import { MUSCLES, GROUPS as MUSCLE_GROUPS, canonicalMuscles } from '../data/muscles.js';
 import { HEALTH, hasInstallURL, DAY_ORDER, DAY_LABEL, DAY_NAME, daysText, cleanReminder, shortcutURL, remindersPayload, importPayload, logPayload, parseHealth, healthFromSearch, buildICS, appStartURL } from './health.js';
-import { baselineStreak, recentWeeks, entriesOf, localISO, streakWeeks as streakWeeksOf, weekCounts, newMilestones, MILESTONES, MILESTONE_BY_ID } from './progress.js';
+import { drawRecap, shareRecap, monthName } from './recap.js';
+import { baselineStreak, monthRecap, recentWeeks, entriesOf, localISO, streakWeeks as streakWeeksOf, weekCounts, newMilestones, MILESTONES, MILESTONE_BY_ID } from './progress.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -743,6 +744,28 @@ function streakSheetHTML(pid) {
 }
 const goalOf = pid => Math.min(7, Math.max(1, store.profile(pid).weeklyGoal || set().weeklyGoal || 3));
 
+// ── Resumen del mes: tarjeta de logro (canvas → PNG). Sale sola una vez al empezar un mes y siempre está en Historial → calendario.
+const ymKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
+function openRecap(pid, y, m) {
+  const pr = store.profile(pid), r = monthRecap(profEntries(pr.id), y, m, pr, { muscles: list => muscleLoadFromMoves(list, MOVE_BY_ID) });
+  if (!r.entries) { toast('Ese mes no tiene entrenamientos'); return false; }
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#E0457B';
+  const cv = drawRecap(r, { name: pr.name, accent });
+  ui.recap = { cv, y, m };
+  const url = cv.toDataURL('image/png');
+  openSheet(`<div class="sheet-body recap-body"><h2 class="recap-h">${esc(monthName(y, m))}: tu resumen</h2><img class="recap-img" src="${url}" alt="Tarjeta de logro de ${esc(monthName(y, m))} ${y}: ${r.entries} entrenamientos, ${r.minutes} minutos, ${r.activeDays} días activos"><button class="btn primary big" data-a="recapShare">${I.share}Compartir</button><button class="btn plain" data-a="closeSheet">Listo</button></div>`, { cls: 'recap', onClose: () => { ui.recap = null; } });
+  return true;
+}
+// primera apertura de un mes nuevo: muestra el resumen del mes anterior una sola vez (si tuvo al menos una entrada)
+function maybeRecap() {
+  if (P.steps || $('#sheet-layer.on')) return;
+  const pr = store.active, now = today(), py = now.getMonth() ? now.getFullYear() : now.getFullYear() - 1, pm = (now.getMonth() + 11) % 12, key = ymKey(py, pm);
+  if (pr.recapSeen === key) return;
+  const had = profEntries(pr.id).some(x => { const d = new Date(x.date); return d.getFullYear() === py && d.getMonth() === pm; });
+  pr.recapSeen = key; store.save();
+  if (had) openRecap(pr.id, py, pm);
+}
+
 function calendarHTML(entries) {
   const { y, m } = ui.cal;
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
@@ -753,7 +776,9 @@ function calendarHTML(entries) {
   for (let i = 0; i < off; i++) cells += '<span></span>';
   for (let d = 1; d <= days; d++) { const k = `${y}-${m + 1}-${d}`; cells += `<span class="cd ${done.has(k) ? 'on' : ''} ${k === tk ? 'today' : ''}">${d}</span>`; }
   const t0 = first.toLocaleDateString('es', { month: 'long', year: 'numeric' }), title = t0.charAt(0).toUpperCase() + t0.slice(1);
-  return `<div class="card cal"><div class="cal-head"><b>${title}</b><span><button class="iconbtn" data-a="calMove" data-d="-1" aria-label="Mes anterior">${I.chevL}</button><button class="iconbtn" data-a="calMove" data-d="1" aria-label="Mes siguiente">${I.chevR}</button></span></div><div class="cal-grid">${DAYS.map(d => `<i>${d}</i>`).join('')}${cells}</div></div>`;
+  const hasMonth = entries.some(x => { const d = new Date(x.date); return d.getFullYear() === y && d.getMonth() === m; });
+  const recapBtn = hasMonth ? `<button class="cal-recap" data-a="recapOpen" data-y="${y}" data-m="${m}" data-pid="${histPid()}">${I.sparkle}Resumen del mes</button>` : '';
+  return `<div class="card cal"><div class="cal-head"><b>${title}</b><span><button class="iconbtn" data-a="calMove" data-d="-1" aria-label="Mes anterior">${I.chevL}</button><button class="iconbtn" data-a="calMove" data-d="1" aria-label="Mes siguiente">${I.chevR}</button></span></div>${recapBtn}<div class="cal-grid">${DAYS.map(d => `<i>${d}</i>`).join('')}${cells}</div></div>`;
 }
 
 // ───────────────────────── animación en el detalle del movimiento
@@ -902,6 +927,14 @@ const A = {
   animMove: el => { const id = el.dataset.id; if (anim && anim.id === id) { stopAnim(); } else { stopAnim(); anim = { id }; } render(); },
   goalStep: el => { const pr = store.active; pr.weeklyGoal = clamp(goalOf(pr.id) + +el.dataset.d, 1, 7); store.save(); render(); },
   toggleStar: el => { const pl = store.plan(el.dataset.id); if (!pl) return; store.setStar(pl.id, !pl.starred); render(); toast(pl.starred ? `«${pl.name}» destacado` : `«${pl.name}» archivado`); },
+  recapOpen: el => openRecap(el.dataset.pid, +el.dataset.y, +el.dataset.m),
+  recapShare: async () => {
+    const r = ui.recap; if (!r) return;
+    try {
+      const res = await shareRecap(r.cv, `resumen-${r.y}-${String(r.m + 1).padStart(2, '0')}.png`, `Mi ${monthName(r.y, r.m).toLowerCase()}`);
+      if (res === 'download') toast('Imagen guardada');
+    } catch (e) { toast('No pude crear la imagen'); }
+  },
   streakOpen: () => openSheet(streakSheetHTML(S().activeProfile)),
   toggleArchive: () => { ui.archiveOpen = !ui.archiveOpen; render(); },
   actAdd: el => { ui.act = { id: null, pid: el.dataset.id || S().activeProfile, type: 'bici', date: todayISO(), mins: '', km: '', intensity: 'moderada' }; openSheet(actSheetHTML(), { cls: 'tall' }); },
@@ -1658,6 +1691,7 @@ function warmFrames() {
 applyTheme();
 render();
 warmFrames();
+setTimeout(maybeRecap, 900);
 // Vuelta del Atajo de Salud: …/?health=<JSON>. Se importa, se avisa y se limpia la URL.
 {
   const h = healthFromSearch(location.search);

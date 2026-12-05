@@ -91,3 +91,29 @@ export function replayMilestones(entries, pid, goal) {
   });
   return out;
 }
+
+// Resumen de un mes calendario (y = año, m = 0-11) de UN perfil. `entries` = sus sesiones y actividades; `profile` = {id, name?}.
+// `opts.muscles(list)` (opcional) convierte [{move, secs}] en carga por músculo (musclemap.muscleLoadFromMoves) para sacar los más trabajados.
+export function monthRecap(entries, y, m, profile, opts = {}) {
+  const pid = profile && profile.id, from = new Date(y, m, 1), to = new Date(y, m + 1, 1);
+  const inMonth = (entries || []).filter(e => { const d = new Date(e.date); return d >= from && d < to; });
+  const sess = inMonth.filter(e => e.type !== 'activity'), acts = inMonth.filter(e => e.type === 'activity');
+  const days = new Set(inMonth.map(e => localISO(e.date)));
+  const acc = {}, plans = {};
+  let secs = 0, kcal = 0, bikeKm = 0;
+  inMonth.forEach(e => {
+    secs += e.secs || 0; kcal += (e.kcal && e.kcal[pid]) || 0;
+    if (e.type === 'activity' && e.activity === 'bici') bikeKm += +e.km || 0;
+    const ms = e.moveSecs && e.moveSecs[pid]; if (ms) Object.entries(ms).forEach(([id, sc]) => { acc[id] = (acc[id] || 0) + sc; });
+    if (e.type !== 'activity' && e.planName) plans[e.planName] = (plans[e.planName] || 0) + 1;
+  });
+  let topMuscles = [];
+  if (opts.muscles && Object.keys(acc).length) {
+    const load = opts.muscles(Object.entries(acc).map(([move, sc]) => ({ move, secs: sc })));
+    topMuscles = Object.entries(load || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).slice(0, 3).map(([name, value]) => ({ name, value }));
+  }
+  const fav = Object.entries(plans).sort((a, b) => b[1] - a[1])[0];
+  const upTo = (entries || []).filter(e => new Date(e.date) < to), st = baselineStreak(upTo, new Date(to.getTime() - 1));
+  return { year: y, month: m, entries: inMonth.length, sessions: sess.length, activities: acts.length, minutes: Math.round(secs / 60), kcal: Math.round(kcal), activeDays: days.size, topMuscles, moveSecs: acc,
+    currentStreak: st.n, bestStreak: st.best, favouritePlan: fav ? { name: fav[0], count: fav[1] } : null, bikeKm: Math.round(bikeKm * 10) / 10 };
+}
