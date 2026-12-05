@@ -84,8 +84,8 @@ export async function composeCard(photoBlob, d) {
   const top = g.createLinearGradient(0, 0, 0, 300); top.addColorStop(0, 'rgba(12,8,18,.55)'); top.addColorStop(1, 'rgba(12,8,18,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 300);
   g.restore();
   // panel con borde DIAGONAL: la foto se funde en el panel a lo largo de una diagonal suave (sin línea de acento).
-  // Borde: de (0, PH−170) a (W, PH+20); la banda de fundido mide FADE px por encima del borde, perpendicular a él.
-  const yL = PH - 170, yR = PH + 20, FADE = 300, PANEL = '#1E1727';
+  // Borde: de (0, PH−90) a (W, PH+30); la banda de fundido mide FADE px por encima del borde, perpendicular a él.
+  const yL = PH - 90, yR = PH + 30, FADE = 200, PANEL = '#1E1727';
   const len = Math.hypot(W, yR - yL), nx = (yR - yL) / len, ny = -W / len;   // normal hacia arriba
   const cx = W / 2, cy = (yL + yR) / 2;
   const fg = g.createLinearGradient(cx + nx * FADE, cy + ny * FADE, cx, cy);
@@ -125,7 +125,7 @@ export async function composeCard(photoBlob, d) {
     g.save(); g.shadowColor = rgba(accent, 0.75); g.shadowBlur = 34; g.translate(fx - 2.6 * k, fy - 0.4 * k); g.scale(k, k);
     const fg = g.createLinearGradient(0, 1, 0, 23); fg.addColorStop(0, '#FFD25E'); fg.addColorStop(0.55, '#FF9A4A'); fg.addColorStop(1, accent); g.fillStyle = fg; g.fill(new Path2D(FLAME));
     g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 24; g.shadowOffsetY = 6; g.fill(new Path2D(FLAME)); g.restore();
-    g.fillStyle = '#2A0E1A'; g.textAlign = 'center'; g.font = fontOf(900, String(n).length >= 2 ? 66 : 84); g.fillText(String(n), fx + fw / 2, fy + fh * 0.7); g.textAlign = 'left';
+    g.save(); g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 8; g.shadowOffsetY = 2; g.textAlign = 'center'; g.font = fontOf(900, String(n).length >= 2 ? 66 : 84); g.fillText(String(n), fx + fw / 2, fy + fh * 0.8); g.restore(); g.textAlign = 'left';
   }
 
   // ── titular

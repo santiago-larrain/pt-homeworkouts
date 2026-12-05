@@ -21,7 +21,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.22';
+const APP_VERSION = '1.23';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -737,7 +737,7 @@ function streakLine(pid) {
 const FLAME_D = 'M12 1C13.2 4.4 16.4 6.2 17.8 9.6C18.4 8.4 18.4 7 18 5.6C20.4 8 21 11.6 21 14.4C21 19 17 22.8 12 22.8C7 22.8 3 19 3 14.4C3 11.4 4.6 9 6.6 7.2C6.6 9 7.2 10.2 8.2 11C8 7.4 9.6 3.8 12 1Z';
 function streakChip(pid) {
   const b = baselineStreak(profEntries(pid)), n = b.n, big = String(n).length >= 2;
-  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Racha: ${n}"><svg viewBox="2.6 0.4 18.8 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12" y="16" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
+  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Racha: ${n}"><svg viewBox="2.6 0.4 18.8 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12" y="16.8" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
 }
 function streakSheetHTML(pid) {
   const ents = profEntries(pid), b = baselineStreak(ents), wk = recentWeeks(ents, 8), goal = goalOf(pid);
