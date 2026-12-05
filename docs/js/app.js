@@ -729,10 +729,10 @@ function streakLine(pid) {
 }
 // Racha base («Rachas»): semanas seguidas con al menos una sesión o actividad, aunque la meta sea mayor
 // Llama grande con el número DENTRO (sin el hueco interior del ícono: el número ocupa el cuerpo). Llena = semana cumplida.
-const FLAME_D = 'M13 1.4C13.4 5 19 8 19.5 14.2 19.9 18.8 16.5 22.6 12 22.6S4.4 19.4 4.6 14.8C4.7 12 6 9.4 7.2 7c.2 1.9 1 3.2 2.3 3.9C9.2 6.800 10.6 3.400 13 1.4z';
+const FLAME_D = 'M12 1C13.2 4.4 16.4 6.2 17.8 9.6C18.4 8.4 18.4 7 18 5.6C20.4 8 21 11.6 21 14.4C21 19 17 22.8 12 22.8C7 22.8 3 19 3 14.4C3 11.4 4.6 9 6.6 7.2C6.6 9 7.2 10.2 8.2 11C8 7.4 9.6 3.8 12 1Z';
 function streakChip(pid) {
   const b = baselineStreak(profEntries(pid)), n = b.n, big = String(n).length >= 2;
-  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Rachas: ${n} ${n === 1 ? 'semana seguida' : 'semanas seguidas'}"><svg viewBox="3 0.4 18 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12.1" y="15.6" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
+  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Rachas: ${n} ${n === 1 ? 'semana seguida' : 'semanas seguidas'}"><svg viewBox="2.6 0.4 18.8 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12" y="16" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
 }
 function streakSheetHTML(pid) {
   const ents = profEntries(pid), b = baselineStreak(ents), wk = recentWeeks(ents, 8), goal = goalOf(pid);
