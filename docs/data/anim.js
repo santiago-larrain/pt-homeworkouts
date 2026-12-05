@@ -84,4 +84,5 @@ export const ANIM = {
   'ring-legs-up': { n: 2 },
   'ring-side-low': { n: 3 },
   'ring-legs-side': { n: 3 },
+  'hip-thrust': { n: 4 },
 };

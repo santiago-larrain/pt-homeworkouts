@@ -1105,6 +1105,18 @@
     ]
    },
    "arrows_note": "Aro v1.12: pose quieta; solo el aro se aprieta un poco; flechas manuales por pares hacia el aro (inward al apretar, hacia afuera al soltar)"
+  },
+  "hip-thrust": {
+   "frames": 4,
+   "anchor": "feet",
+   "pos": [
+    0,
+    3
+   ],
+   "arrows": {
+    "f": [[{"from": [0.55, 0.711], "to": [0.588, 0.408], "curve": -0.12}]],
+    "m": [[{"from": [0.55, 0.72], "to": [0.58, 0.42], "curve": -0.12}]]
+   }
   }
  }
 }
