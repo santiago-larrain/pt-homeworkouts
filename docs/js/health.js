@@ -58,9 +58,17 @@ export const appStartURL = (loc = (typeof location !== 'undefined' ? location : 
 // Ejecuta el Atajo con un texto de entrada (JSON). Formato oficial de la app Atajos.
 export const shortcutURL = (payload, name = HEALTH.shortcutName) => `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=text&text=${encodeURIComponent(JSON.stringify(payload))}`;
 
+// `dates` trae CADA ocurrencia de las próximas `weeks` semanas (el Atajo no necesita repetición semanal ni calcular días):
+// borra los eventos del calendario «Entrena» y crea uno por fecha. Tocar «Aplicar con el Atajo» otra vez renueva 8 semanas más.
+export const REMINDER_WEEKS = 8;
+export function allDates(days, time, weeks = REMINDER_WEEKS, from = new Date()) {
+  const out = [];
+  for (const d of nextDates(days, time, from)) for (let w = 0; w < weeks; w++) { const x = new Date(d); x.setDate(x.getDate() + 7 * w); out.push(x); }
+  return out.sort((a, b) => a - b);
+}
 export function remindersPayload({ profileName, reminder, planName, url, now = new Date() }) {
   const r = cleanReminder(reminder);
-  return { action: 'reminders', on: r.on && r.days.length > 0, days: r.days, time: r.time, title: `Entrenar · ${planName}`, url, profile: profileName, calendar: HEALTH.calendarName, dates: nextDates(r.days, r.time, now).map(d => isoLocal(d, r.time)), repeat: 'weekly' };
+  return { action: 'reminders', on: r.on && r.days.length > 0, days: r.days, time: r.time, title: `Entrenar · ${planName}`, url, profile: profileName, calendar: HEALTH.calendarName, dates: r.on && r.days.length ? allDates(r.days, r.time, REMINDER_WEEKS, now).map(d => isoLocal(d, r.time)) : [], weeks: REMINDER_WEEKS, repeat: 'weekly' };
 }
 export const importPayload = ({ profileId, profileName, app }) => ({ action: 'import', profile: profileId, name: profileName, app });
 export const logPayload = ({ profileId, start, end, kcal, title }) => ({ action: 'log', profile: profileId, type: HEALTH.workoutType, start: new Date(start).toISOString(), end: new Date(end).toISOString(), minutes: Math.max(1, Math.round((end - start) / 60000)), kcal: kcal > 0 ? Math.round(kcal) : null, title });
@@ -73,7 +81,9 @@ export function parseHealth(raw, today = new Date()) {
   if (!o || typeof o !== 'object') return null;
   const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
   let kg = num(o.weight ?? o.kg), cm = num(o.height ?? o.cm);
-  const wu = String(o.weightUnit || 'kg').toLowerCase(), hu = String(o.heightUnit || '').toLowerCase();
+  // El Atajo puede mandar el valor con su unidad pegada («61,8 kg», «1,65 m», «136 lb»): se usa si no viene weightUnit/heightUnit
+  const unitOf = v => (String(v ?? '').match(/[\d.,]\s*([A-Za-zñÑ]+)\s*$/) || [])[1] || '';
+  const wu = String(o.weightUnit || unitOf(o.weight ?? o.kg) || 'kg').toLowerCase(), hu = String(o.heightUnit || unitOf(o.height ?? o.cm) || '').toLowerCase();
   if (/^(lb|lbs|libras?)$/.test(wu)) kg *= 0.45359237;
   if (/^(g|gramos?)$/.test(wu)) kg /= 1000;
   if (/^(m|metros?)$/.test(hu) || (!hu && cm > 0 && cm < 3)) cm *= 100;

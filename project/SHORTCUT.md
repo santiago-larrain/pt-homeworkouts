@@ -4,7 +4,7 @@ Una PWA instalada en el iPhone **no puede** programar notificaciones locales ni 
 es un **Atajo de Apple** (app Atajos) que la usuaria instala una sola vez desde un enlace de iCloud. La app le entrega los datos con
 `shortcuts://run-shortcut?name=Entrena&input=text&text=<JSON>` y el Atajo hace el trabajo nativo (Calendario, Recordatorios, Salud).
 
-> **Estado:** el Atajo **no está construido todavía** (hay que crearlo y compartirlo desde un iPhone o iPad). Esta guía describe cómo
+> **Estado:** el Atajo **aún no está construido ni compartido** (hay guía en PDF) (hay que crearlo y compartirlo desde un iPhone o iPad). Esta guía describe cómo
 > hacerlo; los nombres exactos de algunas acciones cambian según la versión de iOS y el idioma (aquí van en español con el nombre
 > en inglés entre paréntesis). La app ya funciona sin el Atajo: los recordatorios se pueden guardar en el Calendario con un archivo `.ics`
 > y el peso/estatura se pueden registrar a mano.
@@ -17,13 +17,13 @@ Siempre es **un texto con un diccionario JSON**. El campo `action` dice qué hac
 ```json
 { "action": "reminders", "on": true, "days": [1, 3, 5], "time": "19:00",
   "title": "Entrenar · Cuerpo completo 20 min", "url": "https://…github.io/pt-homeworkouts/",
-  "profile": "Anita", "calendar": "Entrena", "repeat": "weekly",
-  "dates": ["2026-11-18T19:00:00", "2026-11-20T19:00:00", "2026-11-23T19:00:00"] }
+  "profile": "Anita", "calendar": "Entrena", "repeat": "weekly", "weeks": 8,
+  "dates": ["2026-11-18T19:00:00", "2026-11-20T19:00:00", "2026-11-23T19:00:00", "…"] }
 ```
 - `days`: 0 = domingo … 6 = sábado. `time`: «HH:MM» (hora local).
-- `dates`: **la próxima fecha en que cae cada día elegido**, ya calculada por la app (en hora local, `AAAA-MM-DDTHH:MM:SS`). Así el Atajo no
-  tiene que calcular días de la semana: solo crea un evento por fecha, con repetición semanal.
-- `on: false` → el Atajo solo **borra** los eventos y no crea nada.
+- `dates`: **cada ocurrencia de las próximas `weeks` (8) semanas**, ya calculada por la app (hora local, `AAAA-MM-DDTHH:MM:SS`, en orden). El Atajo no calcula
+  días ni repite: borra el calendario «Entrena» y crea un evento por fecha. `repeat` se conserva por compatibilidad y el Atajo lo ignora.
+- `on: false` → `dates: []`: el Atajo solo **borra** los eventos y no crea nada.
 
 ### `action: "import"` (traer peso y estatura desde Salud)
 ```json
@@ -39,57 +39,32 @@ El Atajo responde abriendo `app + "?health=" + <JSON codificado>` con `{"weight"
 ```
 `start`/`end` están en UTC (ISO 8601); `kcal` puede ser `null`.
 
-## 2. Construir el Atajo «Entrena» (paso a paso)
+## 2. Construir el Atajo «Entrena» (versión simple)
 
-En la app **Atajos** → **+** → nombre **Entrena**. Todas las acciones van dentro de un solo atajo con tres ramas.
+**Guía visual paso a paso (PDF, dos columnas: dibujo del bloque + nombres exactos): `project/shortcut-guide/Atajo-Entrena-guia.pdf`** (fuente: `guide.html`).
+Un solo atajo llamado exactamente **Entrena**, sin menús: *Obtener diccionario de la entrada* → *Obtener valor* `action` → tres bloques **Si** (`reminders`, `import`, `log`).
+Antes: crear en Calendario un calendario llamado `Entrena`. Nombres en español de iPhone (es-ES / es-419) con el inglés entre paréntesis; ver «Qué está confirmado» abajo.
 
-1. **Recibir** (*Receive*): «Entrada de Atajo» → tipo **Texto**; si no hay entrada: *Continuar* (así también se puede probar a mano).
-   Acción **Obtener diccionario de la entrada** (*Get Dictionary from Input*) → llámalo `D`.
-2. **Obtener valor del diccionario** `D` → clave `action` → variable `accion`.
-3. **Si** `accion` **es** `reminders`:
-   1. **Obtener valor del diccionario** `D` → `title` → `titulo`; `url` → `enlace`; `on` → `activo`; `dates` → `fechas`; `calendar` → `cal`.
-   2. **Buscar eventos del calendario** (*Find Calendar Events*): Calendario **es** `Entrena` **y** Título **contiene** `Entrenar` (un calendario propio
-      «Entrena» que hay que crear antes en la app Calendario; así el Atajo nunca toca otros eventos). Límite: sin límite.
-   3. **Eliminar** los eventos encontrados (acción *Eliminar eventos* / *Remove Events*; según la versión de iOS puede llamarse *Delete Calendar Events*; si tu
-      iOS no la trae, el Atajo no puede borrar: en ese caso usa el calendario «Entrena» y borra el evento a mano al cambiar de horario).
-   4. **Si** `activo` **es** `true` (Sí):
-      - **Repetir con cada** elemento de `fechas`:
-        - **Obtener fechas de la entrada** (*Get Dates from Input*) con el elemento → fecha.
-        - **Agregar nuevo evento** (*Add New Event*): Título = `titulo`, Inicio = la fecha, Duración = 30 min, Calendario = `Entrena`, **Alerta** = *Al momento del evento*,
-          **Repetir** = *Cada semana* (en **Mostrar más**), URL = `enlace`.
-        - Si tu iOS no ofrece «Repetir» en esa acción: repite el evento 12 semanas con **Ajustar fecha** (*Adjust Date*, +7 días) dentro de un **Repetir** de 12 vueltas
-          (los eventos se acabarán en 12 semanas; vuelve a tocar «Aplicar» en la app para renovarlos).
-      - Alternativa con la app **Recordatorios**: **Agregar nuevo recordatorio** (lista `Entrena`, fecha y hora = la fecha, **Repetir** semanal, Alerta). Para borrar:
-        **Buscar recordatorios** (lista `Entrena`) → **Eliminar recordatorios** no existe en todas las versiones; marcarlos como completados con **Editar recordatorios**.
-   5. **Abrir URL** (*Open URLs*): `enlace` (vuelve a la app). Opcional.
-4. **Si** `accion` **es** `import`:
-   1. **Buscar muestras de Salud** (*Find Health Samples*): Tipo **Peso corporal** (*Body Mass*), Ordenar por **Fecha de inicio**, **Más reciente primero**, Límite **1**.
-      Repite con **Estatura** (*Height*).
-   2. **Obtener detalles de las muestras de Salud**: **Valor** (peso en `kg`; estatura en `cm`; si tu iPhone usa libras o pies, convierte con **Convertir medida** o
-      envía `weightUnit`/`heightUnit` en el diccionario del paso siguiente). **Fecha de inicio** → formato **ISO 8601** (*Format Date*).
-   3. **Diccionario**: `weight` = peso, `height` = estatura, `date` = fecha, `profile` = valor de `profile` del `D` (opcional: `weightUnit`, `heightUnit`).
-   4. **Copiar al portapapeles** (*Copy to Clipboard*) ese diccionario como texto (respaldo: ver «Limitaciones»).
-   5. **Codificar URL** (*URL Encode*) el diccionario como texto → `codif`.
-   6. **Obtener valor del diccionario** `D` → `app`; **Texto**: `app` + `?health=` + `codif`; **Abrir URL** (*Open URLs*) con ese texto.
-5. **Si** `accion` **es** `log`:
-   1. Valores `type`, `start`, `end`, `minutes`, `kcal`.
-   2. **Obtener fechas de la entrada** con `start` (fecha de inicio).
-   3. **Registrar entrenamiento** (*Log Workout*): Tipo = `type` («Entrenamiento de fuerza funcional»), Duración = `minutes` min, Calorías activas = `kcal` (si no es `null`),
-      Fecha/hora de inicio = la fecha obtenida (si la acción no ofrece fecha de inicio, el entrenamiento se registra «ahora»: ábrelo apenas termines).
-   4. **Mostrar notificación** «Entrenamiento guardado en Salud».
-6. Ajustes del atajo (ⓘ): **Mostrar en la hoja de compartir** desactivado; ícono y color a gusto; **Permitir ejecutar** sin avisar si la pantalla está bloqueada = *no*.
-7. Pruébalo a mano: botón ▶︎ con la entrada vacía pide texto; pega uno de los JSON de arriba y comprueba que crea el evento, abre la app con `?health=` y registra el entrenamiento.
+1. **Obtener diccionario de la entrada** (*Get Dictionary from Input*) con «Entrada de atajo»; **Obtener valor del diccionario** clave `action` → **Establecer variable** `accion`. Tres **Si** `accion` **es** `reminders` / `import` / `log`.
+2. **reminders**: valores `title`→`titulo`, `url`→`enlace`, `dates`→`fechas`; **Buscar eventos del calendario** (Calendario **es** `Entrena`) → **Eliminar eventos**;
+   **Si** `fechas` **tiene algún valor** → **Repetir con cada** `fechas`: **Obtener fechas de la entrada** (elemento) → **Ajustar fecha** (+30 min) → **Añadir evento nuevo** / *Agregar nuevo evento* (título, inicio, fin, calendario `Entrena`, alerta «Al momento del evento», URL `enlace`) → **Mostrar notificación**.
+   Sin repetición semanal (esa acción no la tiene): la app manda **todas** las fechas de 8 semanas (`dates`, `weeks: 8`; con `on:false`, `dates: []`, así solo borra). «Aplicar con el Atajo» otra vez renueva 8 semanas.
+3. **import**: **Buscar muestras de Salud** (Peso corporal, más reciente, límite 1) y lo mismo con Estatura; **Formatear fecha** (`yyyy-MM-dd`); **Texto** `{"weight":"<peso › Valor>","height":"<estatura › Valor>","date":"<dia>","profile":"<perfil>"}` → **Copiar al portapapeles** → **Mostrar notificación**.
+   Opcional: **Codificar URL** + **Texto** `app?health=…` + **Abrir URLs** (solo útil si la app se usa desde Safari). `parseHealth` acepta el valor con unidad pegada («61,8 kg», «1,65 m», «136 lb»).
+4. **log**: valores `minutes`→`minutos`, `kcal`; **Si** `kcal` **tiene algún valor** → **Registrar entrenamiento** (*Log Workout*: Entrenamiento de fuerza funcional, duración, calorías) / **Si no** → el mismo sin calorías → **Mostrar notificación**.
+   Se registra con la hora de ejecución (la app lo lanza al terminar). Alternativa si falla: **Registrar muestra de Salud** (*Log Health Sample*) con Tiempo de ejercicio y Energía activa.
+5. Ajustes (ⓘ): nombre `Entrena`, «Mostrar en la hoja de compartir» desactivado.
+6. Probar: bloque **Texto** temporal con un JSON de la sección 1 (hay ejemplos en la guía, sección 6).
 
 ## 3. Compartirlo como enlace de iCloud y conectarlo con la app
 
-1. En Atajos, mantén pulsado **Entrena** → **Compartir** → **Copiar enlace de iCloud** (si pide «Opciones de compartir», deja desactivado
-   «Enviar datos personales» y revisa que no contenga tu nombre ni calendarios).
-2. Pega el enlace (`https://www.icloud.com/shortcuts/<código>`) en **`docs/js/health.js`** → `HEALTH.installURL`. Si cambiaste el nombre del atajo,
-   actualiza también `HEALTH.shortcutName` (debe coincidir letra por letra); el calendario es `HEALTH.calendarName`.
-3. Sube `CACHE_VERSION` en `docs/sw.js` y publica. Mientras `installURL` conserve el texto de ejemplo, la app muestra el botón «Instalar atajo» desactivado
-   y explica que falta el enlace.
-4. En el iPhone: Ajustes de la app → Apple Salud → **Instalar atajo** → agregar → vuelve a la app y toca **Ya lo instalé**.
-   La primera vez que se ejecuta, iOS pide permisos (Calendario, Salud lectura/escritura, «Permitir compartir con Atajos»); hay que aceptarlos.
+1. En Atajos: **···** sobre «Entrena» → **Compartir** → **Copiar enlace de iCloud** (sin datos personales).
+2. Pega el enlace (`https://www.icloud.com/shortcuts/<código>`) en **`docs/js/health.js`** → `HEALTH.installURL`. Si cambia el nombre del atajo, actualiza `HEALTH.shortcutName`; el calendario es `HEALTH.calendarName`.
+3. Publica (sube `CACHE_VERSION`). Mientras `installURL` tenga el texto de ejemplo, «Instalar atajo» queda desactivado.
+4. En el iPhone: Ajustes de la app → Apple Salud → **Instalar atajo** → agregar → **Ya lo instalé**. La primera ejecución pide permisos (Calendario, Salud).
+
+### Qué está confirmado y qué no
+Al redactar esto no hubo acceso a support.apple.com (red bloqueada) ni a un iPhone: los nombres en español son **inferidos** del editor de Atajos. Confirmado por búsquedas: existen *Log Workout* (tipo, fecha opcional, duración, calorías, distancia; con fallos conocidos de duración 0 s / 5 min), *Log Health Sample* (el tipo no admite variable), *Repeat with Each* y *Add New Event* (sin parámetro de repetición documentado). Inferidos: *Eliminar eventos* (*Remove Events*), *Buscar eventos del calendario*, *Añadir evento nuevo* vs *Agregar nuevo evento*, «Si no» vs «Otro». Verificar en un iPhone real y corregir el PDF.
 
 ## 4. Limitaciones (conviene saberlas)
 
@@ -98,7 +73,7 @@ En la app **Atajos** → **+** → nombre **Entrena**. Todas las acciones van de
   en Historial → Cuerpo): después de ejecutar el Atajo, abre la app instalada y pulsa ese botón. Si usas la app desde Safari (sin instalar), el retorno automático funciona.
 - **Registrar entrenamiento** (*Log Workout*) existe desde iOS 16.x con distinta cantidad de campos; en versiones antiguas no está y habrá que usar **Registrar muestra de Salud**
   (Calorías activas y Tiempo de ejercicio) o dejar de usar esa opción.
-- **Repetición semanal** en «Agregar nuevo evento»: no está en todas las versiones (ver el paso 3.4). Los recordatorios con el `.ics` no tienen esa limitación.
+- **Repetición semanal**: «Añadir evento nuevo» no la tiene; por eso son 8 semanas de eventos sueltos y hay que volver a aplicar para renovar. El `.ics` sí repite sin fin.
 - Un atajo **no puede enviar notificaciones por sí mismo**: lo que avisa es la alerta del evento de Calendario o del recordatorio. Si quieres que además se **ejecute solo**, crea una
   **Automatización** personal (Hora del día) que corra «Entrena» con entrada fija; es opcional y no la necesita la app.
 - El primer uso de cada rama pide permisos y puede tardar unos segundos; con el iPhone bloqueado, algunas acciones (Salud) no se ejecutan.

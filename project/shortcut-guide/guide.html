@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Atajo Entrena: guía paso a paso</title>
+<style>
+@page{size:A4;margin:14mm 12mm 14mm 12mm}
+*{box-sizing:border-box}
+body{margin:0;font:10.5pt/1.4 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#1c1c1e;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1{font-size:30pt;margin:0 0 4mm;letter-spacing:-.5px}
+h2{font-size:17pt;margin:0 0 4mm;padding-bottom:2mm;border-bottom:2px solid #E0457B;color:#1c1c1e}
+h2 small{font-weight:400;color:#8e8e93;font-size:10pt}
+h3{font-size:11.5pt;margin:0 0 2mm}
+.sec{break-before:page}
+.cover{padding-top:12mm}
+.badge{display:inline-block;background:#E0457B;color:#fff;border-radius:99px;padding:1mm 4mm;font-size:9.5pt;font-weight:600}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;margin:6mm 0}
+.card{border:1px solid #e5e5ea;border-radius:12px;padding:4mm;background:#fafafc}
+.card b{display:block;margin-bottom:1mm;color:#E0457B}
+.box{border-left:4px solid #E0457B;background:#fdf0f5;padding:3mm 4mm;border-radius:0 8px 8px 0;margin:4mm 0}
+.box.warn{border-color:#ff9500;background:#fff6e8}
+ol.pre li,ul li{margin-bottom:1.5mm}
+.row{display:grid;grid-template-columns:86mm 1fr;gap:6mm;margin:0 0 6mm;break-inside:avoid;align-items:start}
+.row>.mock{background:#f2f2f7;border-radius:14px;padding:3.5mm;min-width:0}
+.row .lbl{font-size:8pt;text-transform:uppercase;letter-spacing:.6px;color:#8e8e93;margin-bottom:2mm}
+.step-n{display:inline-block;background:#E0457B;color:#fff;border-radius:50%;width:6mm;height:6mm;line-height:6mm;text-align:center;font-size:9pt;font-weight:700;margin-right:2mm}
+.right ol{margin:0 0 2mm;padding-left:5mm}
+.right li{margin-bottom:1.6mm}
+.check{background:#eaf8ee;border-radius:8px;padding:2mm 3mm;font-size:9.5pt;margin-top:2mm}
+.check:before{content:"Comprobación: ";font-weight:700;color:#1e7e34}
+.tip{background:#fff6e8;border-radius:8px;padding:2mm 3mm;font-size:9.5pt;margin-top:2mm}
+.tip:before{content:"Ojo: ";font-weight:700;color:#b35c00}
+/* editor mocks */
+.blk{display:flex;align-items:flex-start;gap:2.2mm;background:#fff;border-radius:11px;padding:2.2mm 2.6mm;margin-bottom:1.6mm;box-shadow:0 .5px 1.5px rgba(0,0,0,.12);font-size:9.3pt;line-height:1.55}
+.ic{flex:none;width:7.2mm;height:7.2mm;border-radius:2mm;color:#fff;font-size:9pt;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:.3mm}
+.o{background:#ff9500}.r{background:#ff3b30}.p{background:#ff2d55}.b{background:#0a84ff}.y{background:#e6b800}.g{background:#8e8e93}.gr{background:#34c759}
+.body{min-width:0;flex:1;word-wrap:break-word}
+.t{font-weight:600}
+.pill{display:inline-block;background:#e1eeff;color:#0a60d6;border-radius:5px;padding:0 1.6mm;margin:0 .4mm;font-weight:600;font-size:8.8pt;white-space:nowrap}
+.pill.or{background:#ffeed6;color:#b35c00}
+.fld{display:inline-block;background:#ececf0;color:#3a3a3c;border-radius:5px;padding:0 1.6mm;margin:0 .4mm;font-size:8.8pt}
+.fld.ph{color:#8e8e93}
+.sub{display:block;color:#6c6c70;font-size:8.6pt}
+.mk{display:flex;align-items:center;gap:2.2mm;padding:.8mm 2.6mm;margin-bottom:1.6mm;font-size:9.2pt;font-weight:600;color:#3a3a3c}
+.mk:before{content:"";flex:none;width:1.2mm;height:1.2mm;background:#bbb;border-radius:50%;margin:0 2.8mm}
+.l1{margin-left:5mm}.l2{margin-left:10mm}.l3{margin-left:15mm}
+pre{background:#1c1c1e;color:#f2f2f7;border-radius:8px;padding:3mm;font-size:8.2pt;white-space:pre-wrap;word-break:break-all;margin:2mm 0 4mm;break-inside:avoid}
+code{background:#f2f2f7;border-radius:4px;padding:0 1mm;font-size:9.3pt}
+.prob{break-inside:avoid;margin-bottom:4mm}
+table{border-collapse:collapse;width:100%;font-size:9pt}
+td,th{border:1px solid #e5e5ea;padding:1.5mm 2mm;vertical-align:top;text-align:left}
+th{background:#f2f2f7}
+</style></head><body>
+
+<section class="cover">
+<span class="badge">Guía paso a paso · iPhone en español</span>
+<h1 style="margin-top:6mm">Atajo «Entrena»</h1>
+<p style="font-size:13pt;color:#48484a;margin-top:0">Un solo atajo en la app <b>Atajos</b> que conecta la app de entrenamiento con tu Calendario y con Apple Salud.</p>
+
+<div class="cards">
+<div class="card"><b>1 · Recordatorios</b>Crea eventos en tu calendario «Entrena» con alerta a la hora de entrenar, durante 8 semanas.</div>
+<div class="card"><b>2 · Importar</b>Trae tu peso y estatura de Apple Salud y los copia para pegarlos en la app.</div>
+<div class="card"><b>3 · Guardar</b>Registra en Salud cada entrenamiento terminado (tipo, duración y calorías).</div>
+</div>
+
+<p><b>Tiempo:</b> unos 10 a 15 minutos, una sola vez. Después todo funciona con un toque desde la app.</p>
+
+<div class="box"><b>Antes de empezar</b>
+<ol class="pre">
+<li>Abre <b>Calendario</b> → «Calendarios» → «Añadir calendario» y crea uno llamado exactamente <code>Entrena</code>.</li>
+<li>Ten a mano esta guía en otra pantalla (o impresa) y el iPhone con la app <b>Atajos</b> (viene instalada).</li>
+<li>Cuando se ejecute por primera vez, iOS pedirá permisos de <b>Calendario</b> y de <b>Salud</b>: toca «Permitir» siempre.</li>
+</ol></div>
+
+<h3>Cómo leer esta guía</h3>
+<p>Cada paso tiene <b>dos columnas</b>: a la izquierda, <b>cómo se ve el bloque</b> en el editor de Atajos (dibujo propio, no es una captura); a la derecha, los <b>nombres exactos</b> y qué tocar. Los <span class="pill">azules</span> son variables, los <span class="fld">grises</span> son campos que se escriben o eligen.</p>
+<div class="box warn"><b>Los nombres pueden variar un poco.</b> Esta guía se escribió sin ver tu iPhone. Las acciones se buscan escribiendo en el buscador de acciones («Buscar acciones»); si el nombre en español no aparece igual, la guía da la alternativa y el nombre en inglés entre paréntesis. Si en tu iPhone el nombre de una acción es distinto, busca por una palabra clave (por ejemplo «diccionario» o «evento»).</div>
+<p style="color:#6c6c70;font-size:9pt">Contenido: 1 Inicio · 2 Recordatorios · 3 Importar peso y estatura · 4 Guardar entrenamiento · 5 Ajustes y compartir · 6 Probar · 7 Problemas frecuentes</p>
+</section>
+
+<div id="out"></div>
+
+<script>
+// ---- mini-DSL para dibujar los bloques del editor ----
+const V=t=>`<span class="pill">${t}</span>`, O=t=>`<span class="pill or">${t}</span>`, F=t=>`<span class="fld">${t}</span>`, P=t=>`<span class="fld ph">${t}</span>`;
+const B=(lvl,ic,glyph,html,sub)=>`<div class="blk l${lvl}"><div class="ic ${ic}">${glyph}</div><div class="body">${html}${sub?`<span class="sub">${sub}</span>`:''}</div></div>`.replace('class="blk l0"','class="blk"');
+const M=(lvl,t)=>`<div class="mk l${lvl}">${t}</div>`;
+const SI=(lvl,a,op,val)=>B(lvl,'g','⑂',`<span class="t">Si</span> ${V(a)} ${F(op)} ${val?F(val):''}`);
+const ELSE=l=>M(l,'Si no'), END=(l)=>M(l,'Fin Si');
+const GET=(lvl,key,from)=>B(lvl,'o','{}',`<span class="t">Obtener valor</span> para ${F(key)} en ${V(from||'Diccionario')}`);
+const SET=(lvl,name,val)=>B(lvl,'o','x',`<span class="t">Establecer variable</span> ${F(name)} en ${V(val||'Valor del diccionario')}`);
+const NOTI=(lvl,txt)=>B(lvl,'r','!',`<span class="t">Mostrar notificación</span> ${F(txt)}`);
+const row=(mock,steps,extra)=>`<div class="row"><div class="mock"><div class="lbl">Así se ve en Atajos</div>${mock}</div><div class="right">${steps}${extra||''}</div></div>`;
+const S=(n,title)=>`<h3><span class="step-n">${n}</span>${title}</h3>`;
+const ck=t=>`<div class="check">${t}</div>`, tip=t=>`<div class="tip">${t}</div>`;
+let H='';
+const sec=(n,t,sub)=>H+=`<section class="sec"><h2>${n} · ${t} ${sub?`<small>${sub}</small>`:''}</h2>`;
+const end=()=>H+='</section>';
+
+// ===== 1 INICIO =====
+sec(1,'Inicio','entrada y diccionario');
+H+=row(`<div class="blk" style="justify-content:center;font-weight:700;font-size:11pt">Entrena</div><div style="text-align:center;color:#8e8e93;font-size:8.5pt;padding:3mm">(atajo vacío, sin acciones)</div>`,
+ S('1.1','Crear el atajo')+`<ol><li>Abre la app <b>Atajos</b> → pestaña <b>Atajos</b> → toca <b>+</b> (arriba a la derecha).</li><li>Toca el nombre de arriba («Atajo nuevo» / «Nuevo atajo») → <b>Renombrar</b> → escribe <b>Entrena</b> (con mayúscula inicial, sin tilde ni espacios) → <b>Aceptar</b>.</li></ol>`+tip('El nombre debe ser exactamente <code>Entrena</code>: la app llama al atajo por ese nombre.'));
+H+=row(B(0,'o','{}',`<span class="t">Obtener diccionario de</span> ${V('Entrada de atajo')}`),
+ S('1.2','Leer lo que manda la app')+`<ol><li>Toca <b>Añadir acción</b> (o <b>Buscar acciones</b>) y escribe <b>diccionario</b>.</li><li>Elige <b>Obtener diccionario de la entrada</b> <i>(Get Dictionary from Input)</i>. Si no aparece, busca <b>Obtener diccionario de</b>.</li><li>Toca el campo azul y elige <b>Entrada de atajo</b> <i>(Shortcut Input)</i>: lo manda la app.</li></ol>`+ck('el bloque dice «Obtener diccionario de Entrada de atajo».')+tip('Si el campo aparece vacío o dice «Entrada», tócalo → «Variable mágica» → «Entrada de atajo».'));
+H+=row(GET(0,'action','Diccionario')+SET(0,'accion','Valor del diccionario'),
+ S('1.3','Guardar qué hay que hacer (<code>accion</code>)')+`<ol><li>Añade <b>Obtener valor del diccionario</b> <i>(Get Dictionary Value)</i>. En el primer campo deja «Valor»; en la clave escribe <code>action</code> (en minúsculas, en inglés). El campo «Diccionario» debe ser la variable azul <b>Diccionario</b>.</li><li>Añade <b>Establecer variable</b> <i>(Set Variable)</i>. En el nombre escribe <code>accion</code>; el valor debe ser <b>Valor del diccionario</b>.</li></ol>`+ck('las dos acciones aparecen una bajo la otra y la segunda dice «Establecer variable accion en Valor del diccionario».')+tip('Esta pareja de acciones se repite después con otras claves. Siempre: primero «Obtener valor», luego «Establecer variable» con un nombre nuevo.'));
+H+=row(SI(0,'accion','es','reminders')+M(0,'Si no')+END(0)+SI(0,'accion','es','import')+M(0,'Si no')+END(0)+SI(0,'accion','es','log')+M(0,'Si no')+END(0),
+ S('1.4','Tres «Si» vacíos, uno por función')+`<ol><li>Añade la acción <b>Si</b> <i>(If)</i>. En «Entrada» elige la variable <b>accion</b>. En la condición elige <b>es</b> <i>(is)</i> y escribe <code>reminders</code>.</li><li>Debajo del <b>Fin Si</b>, añade otro <b>Si</b>: <b>accion</b> · <b>es</b> · <code>import</code>.</li><li>Debajo del segundo <b>Fin Si</b>, otro <b>Si</b>: <b>accion</b> · <b>es</b> · <code>log</code>.</li></ol>`+ck('hay tres bloques «Si … Si no … Fin Si», uno tras otro (no uno dentro de otro).')+tip('«Si no» es «Otherwise» (en algunos iPhone dice «Otro»). Déjalo vacío. Todo lo que sigue se arrastra o se añade <u>entre el «Si» y su «Si no»</u>. Truco: toca la línea del «Si no» y añade la acción: queda justo encima.'));
+end();
+
+// ===== 2 RECORDATORIOS =====
+sec(2,'Recordatorios','dentro del primer «Si» (reminders)');
+H+=`<p>La app manda <b>todas</b> las fechas de las próximas 8 semanas. El atajo solo borra los eventos antiguos del calendario «Entrena» y crea uno por fecha. <b>No hay que configurar repeticiones.</b></p>`;
+H+=row(SI(0,'accion','es','reminders')+GET(1,'title','Diccionario')+SET(1,'titulo')+GET(1,'url','Diccionario')+SET(1,'enlace')+GET(1,'dates','Diccionario')+SET(1,'fechas'),
+ S('2.1','Sacar título, enlace y fechas')+`<ol><li>Toca la línea del <b>Si no</b> del primer «Si» para añadir ahí.</li><li><b>Obtener valor del diccionario</b> con clave <code>title</code>, y luego <b>Establecer variable</b> <code>titulo</code>.</li><li>Igual con la clave <code>url</code> → variable <code>enlace</code>.</li><li>Igual con la clave <code>dates</code> → variable <code>fechas</code>.</li></ol>`+ck('seis acciones dentro del «Si»: tres «Obtener valor…» y tres «Establecer variable…» alternadas.'));
+H+=row(B(1,'r','▦',`<span class="t">Buscar</span> ${F('Eventos del calendario')} <span class="t">donde</span>`,`${F('Calendario')} ${F('es')} ${F('Entrena')}<br>Orden: ${F('Ninguno')} · Límite ${F('Desactivado')}`)+B(1,'r','✕',`<span class="t">Eliminar</span> ${V('Eventos del calendario')}`),
+ S('2.2','Borrar los eventos anteriores')+`<ol><li>Añade <b>Buscar eventos del calendario</b> <i>(Find Calendar Events)</i>. Toca <b>Añadir filtro</b> → <b>Calendario</b> → <b>es</b> → elige <b>Entrena</b>. Deja el límite desactivado.</li><li>Añade <b>Eliminar eventos</b> <i>(Remove Events)</i> con la variable azul <b>Eventos del calendario</b>. (Si pregunta «¿Eliminar eventos futuros?», elige <b>Todos los eventos</b>.)</li></ol>`+ck('el filtro dice «Calendario es Entrena».')+tip('Es lo que impide tocar tus otros eventos: no se usa el título. Si tu iPhone no tiene «Eliminar eventos», salta ese bloque y borra a mano el calendario «Entrena» antes de volver a aplicar.'));
+H+=row(SI(1,'fechas','tiene algún valor')+B(2,'g','↻',`<span class="t">Repetir con cada</span> elemento en ${V('fechas')}`)+B(3,'o','◷',`<span class="t">Obtener fechas de</span> ${V('Elemento de la repetición')}`)+B(3,'o','◷',`<span class="t">Ajustar fecha</span> ${V('Fechas')}`,`${F('Añadir')} ${F('30')} ${F('minutos')}`),
+ S('2.3','Una vuelta por cada fecha')+`<ol><li>Añade <b>Si</b> <i>(If)</i>: variable <b>fechas</b> · condición <b>tiene algún valor</b> <i>(has any value)</i>.</li><li>Dentro, añade <b>Repetir con cada</b> <i>(Repeat with Each)</i> y elige <b>fechas</b>.</li><li>Dentro de la repetición: <b>Obtener fechas de la entrada</b> <i>(Get Dates from Input)</i> con <b>Elemento de la repetición</b> (<i>Repeat Item</i>).</li><li>Después, <b>Ajustar fecha</b> <i>(Adjust Date)</i>: <b>Añadir</b> · <code>30</code> · <b>minutos</b>, sobre la variable <b>Fechas</b>.</li></ol>`+ck('el «Repetir» está dentro del «Si», y las dos acciones de fecha dentro del «Repetir».'));
+H+=row(B(3,'r','+',`<span class="t">Añadir evento nuevo</span> ${V('titulo')}`,`Inicio ${V('Fechas')} · Fin ${V('Fecha ajustada')}<br>Calendario ${F('Entrena')}<br>Alertas ${F('Al momento del evento')}<br>URL ${V('enlace')}`)+M(2,'Fin de repetir')+M(1,'Fin Si'),
+ S('2.4','Crear el evento')+`<ol><li>Añade <b>Añadir evento nuevo</b> <i>(Add New Event)</i>; en iPhone con español de Latinoamérica puede llamarse <b>Agregar nuevo evento</b>. Debe quedar <u>dentro del Repetir</u>.</li><li><b>Título</b>: variable <b>titulo</b>.</li><li><b>Inicio</b>: variable <b>Fechas</b> (la que sale de «Obtener fechas»). <b>Fin</b>: variable <b>Fecha ajustada</b>. (Si ves «Duración» en vez de «Fin», déjala como está y salta el «Ajustar fecha».)</li><li>Toca <b>Mostrar más</b>: <b>Calendario</b> → <b>Entrena</b>; <b>Alertas</b> → <b>Al momento del evento</b>; <b>URL</b> → variable <b>enlace</b>.</li></ol>`+ck('al tocar ▶ con un evento de prueba verás eventos nuevos en el calendario «Entrena» (ver sección 6).')+tip('«Añadir evento nuevo» <b>no</b> tiene opción de repetir semanalmente, por eso la app manda cada fecha por separado. No busques «Repetir» dentro del evento.'));
+H+=row(NOTI(0,'Recordatorios actualizados')+`<div style="color:#8e8e93;font-size:8.5pt;margin:0 0 1.6mm 2mm">(debajo del «Fin Si», dentro del primer «Si»)</div>`,
+ S('2.5','Avisar que terminó')+`<ol><li>Antes del «Si no» del primer bloque (reminders), añade <b>Mostrar notificación</b> <i>(Show Notification)</i> con el texto <code>Recordatorios actualizados</code>.</li></ol>`+tip('Si en tu iPhone el atajo se ejecuta pero no se ve, esa notificación te confirma que llegó al final. Para renovar otras 8 semanas, vuelve a tocar «Aplicar con el Atajo» en la app.'));
+end();
+
+// ===== 3 IMPORTAR =====
+sec(3,'Importar peso y estatura','dentro del segundo «Si» (import)');
+H+=`<p>Salud no se puede leer desde la web. El atajo lee tu último peso y estatura, arma un texto y lo <b>copia al portapapeles</b>. Luego abres la app y tocas <b>Pegar datos del atajo</b>. (iOS abre los enlaces en Safari, no en la app instalada, por eso el portapapeles es la vía confiable.)</p>`;
+H+=row(SI(0,'accion','es','import')+B(1,'p','♥',`<span class="t">Buscar muestras de Salud</span> donde`,`${F('Tipo')} ${F('es')} ${F('Peso corporal')}<br>Ordenar por ${F('Fecha de inicio')} · ${F('Más reciente primero')}<br>Límite ${F('1')}`)+SET(1,'peso','Muestras de Salud')+B(1,'p','♥',`<span class="t">Buscar muestras de Salud</span> donde`,`${F('Tipo')} ${F('es')} ${F('Estatura')}<br>Ordenar por ${F('Fecha de inicio')} · ${F('Más reciente primero')}<br>Límite ${F('1')}`)+SET(1,'estatura','Muestras de Salud'),
+ S('3.1','Buscar el último peso y la última estatura')+`<ol><li>En el segundo «Si» añade <b>Buscar muestras de Salud</b> <i>(Find Health Samples)</i>. Filtro <b>Tipo</b> · <b>es</b> · <b>Peso corporal</b> <i>(Body Mass)</i>.</li><li>Activa <b>Ordenar por</b> → <b>Fecha de inicio</b> → <b>Más reciente primero</b>; <b>Límite</b> → <code>1</code>.</li><li>Añade <b>Establecer variable</b> <code>peso</code> (valor: <b>Muestras de Salud</b>).</li><li>Repite con <b>Estatura</b> <i>(Height)</i> → variable <code>estatura</code>.</li></ol>`+ck('al ejecutar, iOS pide permiso para leer «Peso corporal» y «Estatura»: acepta.')+tip('Si no ves «Peso corporal», busca «Peso»; en la lista de tipos de Salud puede estar en «Medidas corporales».'));
+H+=row(B(1,'o','◷',`<span class="t">Formatear fecha</span> ${V('Fecha de inicio')}`,`Formato ${F('Personalizado')} ${F('yyyy-MM-dd')}`)+SET(1,'dia','Fecha formateada')+GET(1,'profile','Diccionario')+SET(1,'perfil')+GET(1,'app','Diccionario')+SET(1,'app'),
+ S('3.2','Fecha, perfil y dirección de la app')+`<ol><li><b>Formatear fecha</b> <i>(Format Date)</i>: toca el campo de fecha → elige la variable <b>peso</b> y, tocándola, la propiedad <b>Fecha de inicio</b> <i>(Start Date)</i>. Formato: <b>Personalizado</b> → <code>yyyy-MM-dd</code>.</li><li><b>Establecer variable</b> <code>dia</code>.</li><li>Dos veces «Obtener valor del diccionario»: clave <code>profile</code> → variable <code>perfil</code>, y clave <code>app</code> → variable <code>app</code>.</li></ol>`+ck('«Formatear fecha» dice «Personalizado yyyy-MM-dd» (con y minúscula, M mayúscula, d minúscula).')+tip('Para poner una propiedad: toca la variable azul → aparece un menú con «Valor», «Fecha de inicio», etc. Si el texto no se actualiza, hay que dejar escrita la variable y tocarla otra vez.'));
+H+=row(B(1,'y','¶',`<span class="t">Texto</span>`,`{"weight":"${V('peso › Valor')}","height":"${V('estatura › Valor')}","date":"${V('dia')}","profile":"${V('perfil')}"}`),
+ S('3.3','Armar el texto')+`<ol><li>Añade <b>Texto</b> <i>(Text)</i>.</li><li>Escribe <b>exactamente</b> (con comillas rectas y llaves; sin espacios sobrantes):<br><code>{"weight":"","height":"","date":"","profile":""}</code></li><li>Toca entre las comillas de <code>weight</code> → barra de variables → <b>peso</b> → toca la variable → <b>Valor</b>. Entre las de <code>height</code> → <b>estatura</b> → <b>Valor</b>. En <code>date</code> → <b>dia</b>. En <code>profile</code> → <b>perfil</b>.</li></ol>`+ck('el texto queda como el dibujo: cuatro pares, cada variable azul entre comillas.')+tip('Las comillas del teclado de iPhone a veces son curvas (“ ”). Deben ser rectas ("). Si te las cambia, desactiva en Ajustes → General → Teclado → «Puntuación inteligente» mientras escribes.'));
+H+=row(B(1,'g','⎘',`<span class="t">Copiar al portapapeles</span> ${V('Texto')}`)+NOTI(1,'Datos copiados. Abre Entrena y toca Pegar datos del atajo'),
+ S('3.4','Copiar y avisar')+`<ol><li>Añade <b>Copiar al portapapeles</b> <i>(Copy to Clipboard)</i> con la variable <b>Texto</b>.</li><li>Añade <b>Mostrar notificación</b> <i>(Show Notification)</i>: <code>Datos copiados. Abre Entrena y toca Pegar datos del atajo</code>.</li></ol>`+ck('al ejecutarlo, en la app aparece el botón «Pegar datos del atajo» y rellena tu peso y estatura.'));
+H+=row(B(1,'b','🔗',`<span class="t">Codificar URL</span> ${V('Texto')}`,'(opcional)')+B(1,'y','¶',`<span class="t">Texto</span> ${V('app')}?health=${V('URL codificada')}`)+B(1,'b','🔗',`<span class="t">Abrir URLs</span> ${V('Texto')}`),
+ S('3.5','Opcional: abrir la app con los datos')+`<ol><li><b>Codificar URL</b> (<i>URL Encode</i>; también puede llamarse <b>Codificar URL</b> en «Web» o «Texto») con el <b>Texto</b> del paso 3.3.</li><li><b>Texto</b>: la variable <b>app</b>, luego <code>?health=</code>, luego <b>URL codificada</b>.</li><li><b>Abrir URLs</b> <i>(Open URLs)</i> con ese texto.</li></ol>`+tip('Esto abre <b>Safari</b>, no la app instalada. Solo sirve si usas la app desde Safari. Si usas la app de la pantalla de inicio, omite este paso y usa «Pegar datos del atajo».'));
+H+=row(END(0),S('3.6','Cerrar')+`<ol><li>Comprueba que el segundo «Si» termina en su «Fin Si» después de la notificación (o del «Abrir URLs»).</li></ol>`);
+end();
+
+// ===== 4 LOG =====
+sec(4,'Guardar entrenamiento','dentro del tercer «Si» (log)');
+H+=row(SI(0,'accion','es','log')+GET(1,'minutes','Diccionario')+SET(1,'minutos')+GET(1,'kcal','Diccionario')+SET(1,'kcal'),
+ S('4.1','Duración y calorías')+`<ol><li><b>Obtener valor del diccionario</b>, clave <code>minutes</code> → <b>Establecer variable</b> <code>minutos</code>.</li><li>Clave <code>kcal</code> → <b>Establecer variable</b> <code>kcal</code>.</li></ol>`+ck('dos pares «Obtener valor» + «Establecer variable» dentro del tercer «Si».'));
+H+=row(SI(1,'kcal','tiene algún valor')+B(2,'p','♥',`<span class="t">Registrar entrenamiento</span> ${F('Entrenamiento de fuerza funcional')}`,`Duración ${V('minutos')} ${F('min')}<br>Calorías ${V('kcal')}`)+M(1,'Si no')+B(2,'p','♥',`<span class="t">Registrar entrenamiento</span> ${F('Entrenamiento de fuerza funcional')}`,`Duración ${V('minutos')} ${F('min')}`)+M(1,'Fin Si')+NOTI(1,'Entrenamiento guardado en Salud'),
+ S('4.2','Registrar el entrenamiento')+`<ol><li>Añade <b>Si</b>: <b>kcal</b> · <b>tiene algún valor</b>.</li><li>Dentro: <b>Registrar entrenamiento</b> <i>(Log Workout)</i>. <b>Tipo</b>: toca y elige <b>Entrenamiento de fuerza funcional</b> <i>(Functional Strength Training)</i>. <b>Duración</b>: variable <b>minutos</b>, unidad <b>min</b>. <b>Calorías</b>: variable <b>kcal</b>.</li><li>En el <b>Si no</b>: otro <b>Registrar entrenamiento</b> igual pero <u>sin</u> calorías.</li><li>Tras el <b>Fin Si</b>: <b>Mostrar notificación</b> <code>Entrenamiento guardado en Salud</code>.</li></ol>`+ck('en Salud → Explorar → Actividad → Entrenamientos aparece uno nuevo.')+tip('Se registra con la fecha y hora en que se ejecuta, por eso la app lo lanza al terminar. Algunos iPhone guardan 0 s o 5 min de duración (fallo conocido); si te pasa, mira la alternativa de abajo. Si no ves «Calorías» en la acción, déjala sin ese campo.'));
+H+=row(B(1,'p','♥',`<span class="t">Registrar muestra de Salud</span>`,`Tipo ${F('Tiempo de ejercicio')} · Valor ${V('minutos')} ${F('min')}`)+B(1,'p','♥',`<span class="t">Registrar muestra de Salud</span>`,`Tipo ${F('Energía activa')} · Valor ${V('kcal')} ${F('kcal')}`),
+ S('4.3','Alternativa si «Registrar entrenamiento» falla')+`<ol><li>Reemplaza el bloque por <b>Registrar muestra de Salud</b> <i>(Log Health Sample)</i>: <b>Tipo</b> → <b>Tiempo de ejercicio</b> <i>(Exercise Minutes)</i>; <b>Valor</b>: <b>minutos</b>.</li><li>Añade otra con <b>Tipo</b> → <b>Energía activa</b> <i>(Active Energy)</i>; <b>Valor</b>: <b>kcal</b>.</li></ol>`+tip('Esas muestras suman a tus anillos pero no aparecen como «entrenamiento» con nombre. El tipo se elige a mano; no admite variable.'));
+end();
+
+// ===== 5 AJUSTES =====
+sec(5,'Ajustes del atajo y compartirlo por iCloud');
+H+=`<div class="row" style="grid-template-columns:1fr"><div class="right"><ol>
+<li>Dentro del atajo, toca el botón <b>ⓘ</b> (detalles) o los tres puntos <b>···</b>. Revisa:
+<ul><li><b>Nombre</b>: <code>Entrena</code>.</li><li><b>Mostrar en la hoja de compartir</b>: desactivado.</li><li>Ícono y color: a tu gusto.</li></ul></li>
+<li><b>Compartir el enlace</b>: en la lista de atajos toca <b>···</b> sobre «Entrena» → <b>Compartir</b> → <b>Copiar enlace de iCloud</b>. Si pide opciones, <u>desactiva</u> «Incluir datos personales» o similares y revisa que no se incluya tu nombre.</li>
+<li>Envía ese enlace (<code>https://www.icloud.com/shortcuts/…</code>) a Santiago para que lo pegue en la app (<code>docs/js/health.js</code> → <code>installURL</code>).</li>
+<li>Cuando esté publicado: en la app, Ajustes → Apple Salud → <b>Instalar atajo</b> → «Agregar atajo» → vuelve a la app y toca <b>Ya lo instalé</b>.</li></ol>
+<div class="tip">Cada vez que cambies algo del atajo, hay que compartir de nuevo y mandar el enlace nuevo. Si el enlace no abre, comprueba que empiece con <code>https://www.icloud.com/shortcuts/</code>.</div></div></div>`;
+end();
+
+// ===== 6 PROBAR =====
+sec(6,'Probar el atajo','antes de compartirlo');
+H+=`<p>La prueba más simple: en la app, <b>Recordatorios → Aplicar con el Atajo</b>. Para probarlo solo desde Atajos, sin la app:</p>
+<div class="row" style="grid-template-columns:1fr"><div class="right"><ol>
+<li>Añade <b>temporalmente</b> al principio un bloque <b>Texto</b> con uno de los JSON de abajo, y en el paso 1.2 cambia «Entrada de atajo» por la variable <b>Texto</b>.</li>
+<li>Toca <b>▶</b> (ejecutar). Acepta los permisos que pida.</li>
+<li>Cuando funcione, borra el bloque de prueba y vuelve a poner <b>Entrada de atajo</b> en el paso 1.2.</li></ol></div></div>
+<h3>Recordatorio (crea 2 eventos)</h3><pre>{"action":"reminders","on":true,"title":"Entrenar · Prueba","url":"https://santiago-larrain.github.io/pt-homeworkouts/","dates":["2027-01-04T19:00:00","2027-01-06T19:00:00"],"weeks":8,"calendar":"Entrena"}</pre>
+<p>Esperado: aparecen 2 eventos en el calendario «Entrena» (4 y 6 de enero de 2027, 19:00) con alerta. Para borrarlos, ejecuta el mismo texto con <code>"dates":[]</code>.</p>
+<h3>Importar</h3><pre>{"action":"import","profile":"p1","name":"Anita","app":"https://santiago-larrain.github.io/pt-homeworkouts/"}</pre>
+<p>Esperado: notificación «Datos copiados…». Abre la app → Ajustes → Apple Salud → «Pegar datos del atajo».</p>
+<h3>Guardar entrenamiento</h3><pre>{"action":"log","profile":"p1","type":"Functional Strength Training","minutes":20,"kcal":150,"title":"Prueba"}</pre>
+<p>Esperado: notificación «Entrenamiento guardado en Salud» y un entrenamiento de 20 min en Salud. Pruébalo también con <code>"kcal":null</code>.</p>`;
+end();
+
+// ===== 7 PROBLEMAS =====
+sec(7,'Problemas frecuentes');
+const pb=(q,a)=>`<div class="prob"><h3>${q}</h3><div>${a}</div></div>`;
+H+=pb('«No se puede abrir el atajo» o no hace nada al tocar «Aplicar con el Atajo»','El atajo debe llamarse exactamente <code>Entrena</code> y estar instalado. Si lo duplicaste, puede llamarse «Entrena 2»: renómbralo.')
++pb('Pide permisos cada vez, o dice «No permitido»','En Ajustes → Atajos → <b>Avanzado</b> activa «Permitir compartir con Atajos» si existe. Ejecuta el atajo una vez a mano y acepta todos los permisos de Calendario y Salud.')
++pb('Los eventos se duplican','Ejecuta de nuevo con «Aplicar con el Atajo»: el atajo borra primero los eventos del calendario «Entrena». Si no tienes «Eliminar eventos», borra a mano el calendario y créalo otra vez. No uses a la vez el archivo .ics y el atajo.')
++pb('No encuentro una acción','Escribe una sola palabra en el buscador de acciones («diccionario», «evento», «salud», «portapapeles»). Las acciones están agrupadas en «Scripting», «Calendario», «Salud», «Web». Los nombres de la guía están con el nombre en inglés entre paréntesis por si tu iPhone usa otra variante.')
++pb('La app no recibe el peso','Revisa que el texto del paso 3.3 tenga comillas rectas y que «Valor» esté elegido en peso y estatura. En la app usa «Pegar datos del atajo» (no esperes que se abra sola).')
++pb('El entrenamiento no aparece en Salud o dura 0 segundos','Es un fallo conocido de «Registrar entrenamiento» en algunas versiones. Usa la alternativa 4.3.')
++pb('Con el iPhone bloqueado no hace nada','Algunas acciones de Salud solo corren con el iPhone desbloqueado. Ejecuta el atajo con la pantalla encendida.');
+H+=`<h3 style="margin-top:6mm">Nombres confirmados e inferidos</h3><table><tr><th>Acción (español)</th><th>Inglés</th><th>Estado</th></tr>
+<tr><td>Obtener diccionario de la entrada · Obtener valor del diccionario · Establecer variable</td><td>Get Dictionary from Input · Get Dictionary Value · Set Variable</td><td>Conocidos del editor (inferidos del idioma)</td></tr>
+<tr><td>Si · Si no · Fin Si · Repetir con cada</td><td>If · Otherwise · End If · Repeat with Each</td><td>Conocidos; «Si no» puede ser «Otro»</td></tr>
+<tr><td>Buscar eventos del calendario · Eliminar eventos</td><td>Find Calendar Events · Remove Events</td><td>Inferidos</td></tr>
+<tr><td>Añadir evento nuevo / Agregar nuevo evento</td><td>Add New Event</td><td>Inferido (es-ES / es-419). Sin opción de repetir</td></tr>
+<tr><td>Buscar muestras de Salud · Registrar entrenamiento · Registrar muestra de Salud</td><td>Find Health Samples · Log Workout · Log Health Sample</td><td>Inglés confirmado; español inferido</td></tr>
+<tr><td>Copiar al portapapeles · Codificar URL · Abrir URLs · Formatear fecha · Mostrar notificación · Texto</td><td>Copy to Clipboard · URL Encode · Open URLs · Format Date · Show Notification · Text</td><td>Inferidos</td></tr></table>`;
+end();
+document.getElementById('out').innerHTML=H;
+</script>
+</body></html>
