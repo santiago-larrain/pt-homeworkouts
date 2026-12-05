@@ -21,7 +21,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.25';
+const APP_VERSION = '1.26';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -321,8 +321,10 @@ const VIEWS = {
     const dateStr = now.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
     let html = '';
     if (!standalone() && !ui.dismissedInstall) html += `<div class="card install">${I.share}<div><b>Instala la app</b><p>Así tus datos no se borran. Toca <b>Compartir → Agregar a inicio</b>.</p></div><button class="iconbtn" data-a="dismissInstall" aria-label="Cerrar">${I.x}</button></div>`;
-    const daysSinceBackup = s.settings.lastBackup ? (Date.now() - new Date(s.settings.lastBackup)) / 864e5 : Infinity;
-    if (standalone() && s.history.length >= 3 && daysSinceBackup > 30) html += `<div class="card install">${I.shield}<div><b>Guarda un respaldo</b><p>Tus datos viven solo en este teléfono. Exporta un respaldo por si cambias o pierdes el teléfono.</p><button class="btn tinted small" data-a="exportData">Exportar respaldo</button></div></div>`;
+    const left = Math.max(0, goal - week.length);
+    html += `<div class="card week"><div class="wk-top"><p class="wk-num"><b>${week.length}</b> de ${goal} esta semana</p><span class="wk-msg">${week.length >= goal ? '¡Meta cumplida!' : week.length ? `Te ${left === 1 ? 'falta 1' : `faltan ${left}`}` : 'Cuando quieras'}</span></div>
+      <div class="wk-bar" role="img" aria-label="${week.length} de ${goal} sesiones esta semana"><i style="width:${Math.min(100, Math.round(week.length / goal * 100))}%"></i></div>
+      <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}<button class="act-btn" data-a="actAdd" data-id="${s.activeProfile}">${I.plus}Registrar actividad</button></div>`;
     // oferta amable de recordatorios (una vez, tras la 2.ª sesión completa; se puede descartar para siempre)
     if (!s.settings.reminderOffer && !remOf(store.active).on && profEntries(s.activeProfile).filter(h => !h.partial).length >= 2) html += `<div class="card install offer">${I.bell}<div><b>¿Te recordamos entrenar?</b><p>Elige días y hora; aparece en tu Calendario con una alerta.</p><div class="offer-btns"><button class="btn tinted small" data-a="offerGo">Configurar</button><button class="btn plain small" data-a="offerNo">Ahora no</button></div></div><button class="iconbtn" data-a="offerNo" aria-label="Descartar">${I.x}</button></div>`;
     if (p) {
@@ -336,10 +338,6 @@ const VIEWS = {
         <button class="btn plain" data-a="openPlan" data-id="${p.id}">Ver plan</button></div>`;
     }
     html += group([row({ icon: `<span class="ri-sp">${spotifyBadge()}</span>`, title: 'Música', sub: 'Playlists de Spotify para entrenar', a: 'musicOpen', chev: true })], { cls: 'music-group' });
-    const left = Math.max(0, goal - week.length);
-    html += `<div class="card week"><div class="wk-top"><p class="wk-num"><b>${week.length}</b> de ${goal} esta semana</p><span class="wk-msg">${week.length >= goal ? '¡Meta cumplida!' : week.length ? `Te ${left === 1 ? 'falta 1' : `faltan ${left}`}` : 'Cuando quieras'}</span></div>
-      <div class="wk-bar" role="img" aria-label="${week.length} de ${goal} sesiones esta semana"><i style="width:${Math.min(100, Math.round(week.length / goal * 100))}%"></i></div>
-      <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}<button class="act-btn" data-a="actAdd" data-id="${s.activeProfile}">${I.plus}Registrar actividad</button></div>`;
     const st = store.starred(), others = st.filter(pl => !p || pl.id !== p.id), arch = s.plans.filter(pl => !pl.starred && (!p || pl.id !== p.id));
     if (others.length) html += group(others.map(planRow), { header: 'Tus planes destacados' });
     const archQ = arch.filter(pl => pl.quick), archO = arch.filter(pl => !pl.quick);
@@ -759,14 +757,15 @@ function musicHTML() {
   const m = ui.music;
   if (m && m.mode === 'form') {
     return `<div class="sheet-head"><button class="navbtn" data-a="musicBack">Cancelar</button><h2>${m.id ? 'Editar playlist' : 'Nueva playlist'}</h2><button class="navbtn strong" data-a="musicSave">Guardar</button></div><div class="sheet-body">
-      ${group([row({ title: 'Nombre', right: `<input class="inline" data-in="musicDraft" data-k="name" value="${esc(m.name)}" placeholder="Mi playlist" maxlength="40" autocomplete="off" aria-label="Nombre">` }), row({ title: 'Enlace', right: `<input class="inline" type="url" data-in="musicDraft" data-k="url" value="${esc(m.url)}" placeholder="https://open.spotify.com/…" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Enlace de Spotify">` })], { footer: 'En Spotify: Compartir → Copiar enlace. Debe empezar con ' + SPOTIFY_PREFIX })}
+      ${group([row({ title: 'Nombre', right: `<input class="inline" data-in="musicDraft" data-k="name" value="${esc(m.name)}" placeholder="Mi playlist" maxlength="40" autocomplete="off" aria-label="Nombre">` }), row({ title: 'Enlace', right: `<input class="inline" type="url" data-in="musicDraft" data-k="url" value="${esc(m.url)}" placeholder="https://open.spotify.com/…" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Enlace de Spotify">` })], { footer: 'En Spotify: Compartir → Copiar enlace (open.spotify.com o spotify.link).' })}
       ${m.err ? `<p class="gf err">${esc(m.err)}</p>` : ''}
       ${m.id ? `<button class="btn plain danger-btn" data-a="musicDel" data-id="${m.id}">Eliminar playlist</button>` : ''}</div>`;
   }
   const mine = myLists();
   return `<div class="sheet-head"><span></span><h2>Música</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">
     ${mine.length ? group(mine.map(x => plLink(x, true)), { header: 'Mis playlists' }) : ''}
-    ${group(SUGGESTED.map(x => plLink(x, false)), { header: 'Sugeridas', footer: 'Abren una búsqueda de playlists en Spotify (app o web).' })}
+    ${SUGGESTED.length ? group(SUGGESTED.map(x => plLink(x, false)), { header: 'Sugeridas' }) : ''}
+    ${mine.length ? '' : `<p class="gf">Agrega tus playlists favoritas: en Spotify abre la playlist → <b>···</b> → <b>Compartir</b> → <b>Copiar enlace</b>, y pégalo aquí. Se abren directo en Spotify.</p>`}
     ${group([row({ icon: `<span class="ri-plus">${I.plus}</span>`, title: '<span class="accent">Agregar mi playlist</span>', a: 'musicAdd' })])}</div>`;
 }
 
