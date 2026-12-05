@@ -4,7 +4,7 @@ const CACHE_VERSION = 'ptw-v1.17.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/engine.js', 'js/store.js', 'js/audio.js', 'js/icons.js', 'js/calories.js', 'js/progress.js',
-  'js/frames.js', 'js/musclemap.js', 'js/health.js', 'js/rig/rig.js', 'js/rig/poses.js', 'js/rig/anim.js',
+  'js/frames.js', 'js/musclemap.js', 'js/health.js', 'js/effect.js', 'js/photos.js', 'js/card.js', 'js/rig/rig.js', 'js/rig/poses.js', 'js/rig/anim.js',
   'data/catalog.js', 'data/moves2.js', 'data/plans.js', 'data/plans2.js', 'data/anim.js', 'data/arrows.js', 'data/muscles.js',
   'img/cover.webp', 'img/muscle-map.webp',
   'img/equipment/ninguno.webp', 'img/equipment/mat.webp', 'img/equipment/mancuernas.webp', 'img/equipment/kettlebell.webp', 'img/equipment/banda.webp',
