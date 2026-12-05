@@ -40,7 +40,7 @@ export function statsOf(all, pid, goal) {
     Object.keys((h.moveSecs && h.moveSecs[pid]) || {}).forEach(id => moves.add(id));
   });
   const wc = weekCounts(entries);
-  return { sessions: entries.length, minutes: Math.round(secs / 60), kcal, moves: moves.size, weekMet: [...wc.values()].some(n => n >= goal), best: bestStreak(entries, goal) };
+  return { sessions: entries.filter(e => e.type !== 'activity').length, minutes: Math.round(secs / 60), kcal, moves: moves.size, weekMet: [...wc.values()].some(n => n >= goal), best: bestStreak(entries, goal) };
 }
 
 // Hitos (orden = importancia creciente; en la pantalla final se muestra uno solo, el último desbloqueado).

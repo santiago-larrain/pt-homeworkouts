@@ -6,7 +6,7 @@ import { configure as configureAudio, unlock as unlockAudio, sfx, say } from './
 import { I } from './icons.js';
 import { Animator, stillURL } from './rig/anim.js';
 import { FrameAnimator, hasFrames, frameURL, frameURLs, frameCount, posFrame } from './frames.js';
-import { sessionKcal, kcalText } from './calories.js';
+import { sessionKcal, kcalText, activityKcal, ACTIVITIES, ACTIVITY_BY_ID, INTENSITIES } from './calories.js';
 import { muscleLoad, muscleLoadFromMoves, topMuscles, mountMuscleMap, muscleMapSVG, muscleLegendHTML, injectMuscleMapCSS, mmDarkVars } from './musclemap.js';
 import { MUSCLES, GROUPS as MUSCLE_GROUPS, canonicalMuscles } from '../data/muscles.js';
 import { HEALTH, hasInstallURL, DAY_ORDER, DAY_LABEL, DAY_NAME, daysText, cleanReminder, shortcutURL, remindersPayload, importPayload, logPayload, parseHealth, healthFromSearch, buildICS, appStartURL } from './health.js';
@@ -265,6 +265,35 @@ function nextPlan() {
   return list[(list.findIndex(q => q.id === done.planId) + 1) % list.length];
 }
 
+
+// ── actividades registradas a mano (bicicleta, caminata…): cuentan para la meta, el calendario y los totales; no para la rotación ni el mapa muscular
+const actOf = x => ACTIVITY_BY_ID[x.activity] || ACTIVITY_BY_ID.otra;
+const intName = v => (INTENSITIES.find(i => i[0] === v) || [])[1] || '';
+const kmText = km => `${(+km).toLocaleString('es', { maximumFractionDigits: 1 })} km`;
+function actRow(x, pr, kc) {
+  const a = actOf(x);
+  return row({ icon: `<span class="ri-act">${I[a.icon] || I.pulse}</span>`, title: esc(a.name), sub: `${new Date(x.date).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtMin(x.secs)}${x.km ? ' · ' + kmText(x.km) : ''}${intName(x.intensity) ? ' · ' + intName(x.intensity).toLowerCase() : ''}${kc ? ' · ' + kc : ''}`, chev: true, a: 'actEdit', data: `data-id="${x.id}"` });
+}
+function actCalc(d) {
+  const mins = parseFloat(String(d.mins).replace(',', '.')), km = parseFloat(String(d.km).replace(',', '.'));
+  const ok = mins >= 1 && mins <= 720;
+  return { mins, km: ACTIVITY_BY_ID[d.type].km && km > 0 ? Math.round(km * 10) / 10 : 0, ok, r: ok ? activityKcal(store.profile(d.pid), { activity: d.type, intensity: d.intensity, km: ACTIVITY_BY_ID[d.type].km && km > 0 ? km : 0, mins }, kcalOpts()) : null };
+}
+const actKcalText = d => { const c = actCalc(d); return c.ok ? `${kcalText(c.r.kcal) || '—'}${c.r.estimated ? ' · estimado' : ''} · MET ${fmt1(c.r.met)}` : 'Escribe la duración para ver las calorías estimadas.'; };
+function actSheetHTML() {
+  const d = ui.act, pr = store.profile(d.pid), edit = !!d.id, a = ACTIVITY_BY_ID[d.type];
+  return `<div class="sheet-head"><button class="navbtn" data-a="closeSheet">Cancelar</button><h2>${edit ? 'Editar actividad' : 'Registrar actividad'}</h2><button class="navbtn strong" data-a="actSave">Guardar</button></div><div class="sheet-body">
+    <div class="group"><div class="actchips" role="group" aria-label="Tipo de actividad">${ACTIVITIES.map(x => `<button class="chip ${x.id === d.type ? 'on' : ''}" data-a="actType" data-v="${x.id}" aria-pressed="${x.id === d.type}">${I[x.icon]}${x.name}</button>`).join('')}</div></div>
+    ${group([row({ title: 'Fecha', right: `<input class="inline short" type="date" data-in="actDraft" data-k="date" value="${esc(d.date)}" max="${todayISO()}">` }),
+      row({ title: 'Duración (min)', right: `<input class="inline short" type="number" inputmode="numeric" min="1" max="720" data-in="actDraft" data-k="mins" value="${esc(d.mins)}" placeholder="Ej. 45">` }),
+      ...(a.km ? [row({ title: 'Distancia (km)', sub: 'Opcional', right: `<input class="inline short" type="number" inputmode="decimal" step="0.1" min="0" max="500" data-in="actDraft" data-k="km" value="${esc(d.km)}" placeholder="Ej. 15">` })] : []),
+      `<div class="row stack"><span class="rt"><span class="rtt">Intensidad</span></span>${seg('actInt', '', INTENSITIES, d.intensity)}</div>`],
+      { footer: `Para ${esc(pr.name)}.${d.type === 'bici' ? ' Con la distancia, la bicicleta usa la velocidad media; sin ella, la intensidad.' : ''}` })}
+    <p class="gf center" id="actKcal">${esc(actKcalText(d))}</p>
+    ${d.err ? `<p class="gf err">${esc(d.err)}</p>` : ''}
+    ${edit ? group([row({ title: '<span class="danger">Eliminar actividad</span>', a: 'actDel' })]) : ''}</div>`;
+}
+
 // ───────────────────────── VISTAS
 const VIEWS = {
   home() {
@@ -291,7 +320,7 @@ const VIEWS = {
     const left = Math.max(0, goal - week.length);
     html += `<div class="card week"><div class="wk-top"><p class="wk-num"><b>${week.length}</b> de ${goal} esta semana</p><span class="wk-msg">${week.length >= goal ? '¡Meta cumplida!' : week.length ? `Te ${left === 1 ? 'falta 1' : `faltan ${left}`}` : 'Cuando quieras'}</span></div>
       <div class="wk-bar" role="img" aria-label="${week.length} de ${goal} sesiones esta semana"><i style="width:${Math.min(100, Math.round(week.length / goal * 100))}%"></i></div>
-      <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}</div>`;
+      <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}<button class="act-btn" data-a="actAdd" data-id="${s.activeProfile}">${I.plus}Registrar actividad</button></div>`;
     const st = store.starred(), others = st.filter(pl => !p || pl.id !== p.id), arch = s.plans.filter(pl => !pl.starred && (!p || pl.id !== p.id));
     if (others.length) html += group(others.map(planRow), { header: 'Tus planes destacados' });
     if (arch.length) html += `<div class="group archive"><button class="row archive-head" data-a="toggleArchive" aria-expanded="${!!ui.archiveOpen}"><span class="rt"><span class="rtt">Archivo</span><span class="rts">${arch.length} ${arch.length === 1 ? 'plan' : 'planes'} sin destacar</span></span><span class="chev ${ui.archiveOpen ? 'open' : ''}">${I.chevR}</span></button>${ui.archiveOpen ? arch.map(planRow).join('') : ''}</div>`;
@@ -583,7 +612,7 @@ function activityHTML(pr) {
   const month = h.filter(x => { const d = new Date(x.date); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
   const mins = Math.round(h.reduce((a, x) => a + (x.secs || 0), 0) / 60);
   if (!ui.cal) ui.cal = { y: now.getFullYear(), m: now.getMonth() };
-  let html = `<div class="stats"><div><b>${h.length}</b><span>Sesiones</span></div><div><b>${month.length}</b><span>Este mes</span></div><div><b>${mins}</b><span>Minutos</span></div><div><b>${streakWeeks(pr.id)}</b><span>Semanas seguidas</span></div></div>`;
+  let html = `<button class="act-btn first" data-a="actAdd" data-id="${pr.id}">${I.plus}Registrar actividad</button><div class="stats"><div><b>${h.length}</b><span>Sesiones</span></div><div><b>${month.length}</b><span>Este mes</span></div><div><b>${mins}</b><span>Minutos</span></div><div><b>${streakWeeks(pr.id)}</b><span>Semanas seguidas</span></div></div>`;
   html += calendarHTML(h);
   html += histMapHTML(pr);
   html += achievementsHTML(pr);
@@ -591,7 +620,7 @@ function activityHTML(pr) {
   const byMonth = {};
   h.forEach(x => { const k = new Date(x.date).toLocaleDateString('es', { month: 'long', year: 'numeric' }); (byMonth[k] = byMonth[k] || []).push(x); });
   Object.entries(byMonth).forEach(([k, xs]) => {
-    html += group(xs.map(x => { const kc = kcalText(x.kcal && x.kcal[pr.id]); return row({ icon: `<span class="mood">${x.mood || '✓'}</span>`, title: esc(x.planName), sub: `${new Date(x.date).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtMin(x.secs)}${kc ? ' · ' + kc : ''}${x.people ? ' · ' + esc(x.people.join(' + ')) : ''}${x.partial ? ' · parcial' : ''}`, chev: true, a: 'openSession', data: `data-id="${x.id}"` }); }), { header: k });
+    html += group(xs.map(x => { const kc = kcalText(x.kcal && x.kcal[pr.id]); if (x.type === 'activity') return actRow(x, pr, kc); return row({ icon: `<span class="mood">${x.mood || '✓'}</span>`, title: esc(x.planName), sub: `${new Date(x.date).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtMin(x.secs)}${kc ? ' · ' + kc : ''}${x.people ? ' · ' + esc(x.people.join(' + ')) : ''}${x.partial ? ' · parcial' : ''}`, chev: true, a: 'openSession', data: `data-id="${x.id}"` }); }), { header: k });
   });
   return html;
 }
@@ -842,6 +871,30 @@ const A = {
   goalStep: el => { const pr = store.active; pr.weeklyGoal = clamp(goalOf(pr.id) + +el.dataset.d, 1, 7); store.save(); render(); },
   toggleStar: el => { const pl = store.plan(el.dataset.id); if (!pl) return; store.setStar(pl.id, !pl.starred); render(); toast(pl.starred ? `«${pl.name}» destacado` : `«${pl.name}» al Archivo`); },
   toggleArchive: () => { ui.archiveOpen = !ui.archiveOpen; render(); },
+  actAdd: el => { ui.act = { id: null, pid: el.dataset.id || S().activeProfile, type: 'bici', date: todayISO(), mins: '', km: '', intensity: 'moderada' }; openSheet(actSheetHTML(), { cls: 'tall' }); },
+  actEdit: el => {
+    const x = S().history.find(h => h.id === el.dataset.id); if (!x) return;
+    ui.act = { id: x.id, pid: (x.profiles || [firstPid()])[0], type: x.activity, date: localISO(x.date), mins: String(Math.round(x.secs / 60)), km: x.km ? String(x.km) : '', intensity: x.intensity || 'moderada' };
+    openSheet(actSheetHTML(), { cls: 'tall' });
+  },
+  actType: el => { const d = ui.act; d.type = el.dataset.v; if (!ACTIVITY_BY_ID[d.type].km) d.km = ''; refreshSheet(actSheetHTML()); },
+  actInt: el => { ui.act.intensity = el.dataset.v; refreshSheet(actSheetHTML()); },
+  actSave: () => {
+    const d = ui.act, c = actCalc(d), bad = m => { d.err = m; refreshSheet(actSheetHTML()); };
+    if (!c.ok) return bad('Escribe una duración entre 1 y 720 minutos.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date > todayISO()) return bad('Elige una fecha válida (hoy o antes).');
+    const h = S().history, old = d.id ? h.find(x => x.id === d.id) : null;
+    const date = old && localISO(old.date) === d.date ? old.date : d.date === todayISO() ? new Date().toISOString() : new Date(d.date + 'T12:00:00').toISOString();
+    const e = { id: old ? old.id : uid(), type: 'activity', activity: d.type, date, secs: Math.round(c.mins * 60), ...(c.km ? { km: c.km } : {}), intensity: d.intensity, profiles: [d.pid], kcal: { [d.pid]: c.r.kcal }, ...(c.r.estimated ? { kcalApprox: [d.pid] } : {}) };
+    if (old) h[h.indexOf(old)] = e; else h.push(e);
+    commitMilestones([d.pid], new Date(date).getTime(), e.secs, null);
+    store.save(); ui.act = null; closeSheet(); render(); toast(old ? 'Actividad actualizada' : `${actOf(e).name} registrada${kcalText(c.r.kcal) ? ' · ' + kcalText(c.r.kcal) : ''}`);
+  },
+  actDel: () => {
+    const h = S().history, i = h.findIndex(x => x.id === ui.act.id); if (i < 0) return;
+    const rem = h.splice(i, 1)[0]; store.save(); ui.act = null; closeSheet(); render();
+    undoToast('Actividad eliminada', () => { h.push(rem); planSave(); });
+  },
   mmPerson: el => { ui.mmPerson[el.dataset.p] = +el.dataset.v; render(); },
   mmRange: el => { ui.mmRange = el.dataset.v; render(); },
   mmBig: el => {
@@ -960,6 +1013,7 @@ const A = {
   },
   openSession: el => {
     const x = S().history.find(h => h.id === el.dataset.id); if (!x) return;
+    if (x.type === 'activity') return A.actEdit(el);
     const mp = x.moveSecs && Object.keys(x.moveSecs).find(k => store.state.profiles.some(q => q.id === k) && Object.keys(x.moveSecs[k]).length);
     openSheet(`<div class="sheet-head"><span></span><h2>${esc(x.planName)}</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">
       <div class="sess-top"><span class="mood big">${x.mood || '✓'}</span><p>${new Date(x.date).toLocaleString('es', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p></div>
@@ -1076,6 +1130,7 @@ const INPUT = {
   pickerSearch: el => { picker.q = el.value; $('#pickList').innerHTML = pickerList(); },
   profName: el => { profOf(el.dataset.id).name = el.value.trim() || 'Perfil'; store.save(); },
   profNum: el => { const pr = profOf(el.dataset.id), v = parseFloat(el.value); if (v > 0) pr[el.dataset.k] = el.dataset.k === 'birthYear' ? Math.round(v) : v; else delete pr[el.dataset.k]; store.save(); },
+  actDraft: el => { ui.act[el.dataset.k] = el.value; if (ui.act.err) { ui.act.err = ''; const e = $('#sheet-layer .gf.err'); if (e) e.remove(); } const t = $('#actKcal'); if (t) t.textContent = actKcalText(ui.act); },
   bodyDraft: el => { ui.bodyDraft[el.dataset.k] = el.value; if (ui.bodyDraft.err) { ui.bodyDraft.err = ''; const e = $('#sheet-layer .gf.err'); if (e) e.remove(); } },
   profWeight: el => { // agrega el peso con la fecha de hoy (reemplaza el de hoy si ya existía)
     const pr = profOf(el.dataset.id), v = Math.round(parseFloat(el.value) * 10) / 10, d = todayISO();

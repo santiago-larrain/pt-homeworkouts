@@ -1,6 +1,6 @@
 // Autotest del motor de calorías: node project/tools/test_calories.mjs
 // Los valores esperados están calculados a mano (ver comentarios).
-import { rmr, kFactor, bodyOf, loadedMet, kcalPerMin, sessionKcal, round5, lastWeight, kcalText } from '../../docs/js/calories.js';
+import { activityMet, activityKcal, bikeMetBySpeed, rmr, kFactor, bodyOf, loadedMet, kcalPerMin, sessionKcal, round5, lastWeight, kcalText } from '../../docs/js/calories.js';
 
 let fails = 0;
 const near = (name, got, want, tol = 0.01) => { const ok = Math.abs(got - want) <= tol; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${typeof got === 'number' ? +got.toFixed(4) : got} (esperado ${want})`); };
@@ -60,6 +60,16 @@ eq('round5', [round5(2), round5(2.5), round5(47.4), round5(47.6), round5(40.7)],
 eq('texto', [kcalText(120), kcalText(2), kcalText(null)], ['≈ 120 kcal', null, null]);
 // 10. Plausibilidad: 20 min de fuerza liviana (3,5 MET) mujer 60 kg, corregido ≈ 20·3,5·3,5·60/200·0,8525 = 62,6 kcal
 near('20 min fuerza liviana', sessionKcal(woman, [{ secs: 1200, kind: 'work', moveId: 'nometa' }], lookup, { year: Y }).raw, 20 * 3.5 * 3.5 * 60 / 200 * (1289 / 1512), 1e-6);
+
+// 11. Actividades (v1.16): MET por velocidad en bicicleta y por intensidad en el resto
+eq('bici por velocidad', [14, 16, 18.9, 19, 21, 22, 25.5, 26].map(bikeMetBySpeed), [4, 6.8, 6.8, 8, 8, 10, 10, 12]);
+eq('bici 15 km en 45 min = 20 km/h → 8,0', activityMet({ activity: 'bici', intensity: 'suave', km: 15, mins: 45 }), 8);
+eq('bici sin distancia usa la intensidad', ['suave', 'moderada', 'intensa'].map(i => activityMet({ activity: 'bici', intensity: i, mins: 30 })), [4, 6.8, 8]);
+eq('otras por intensidad', [activityMet({ activity: 'caminata', intensity: 'moderada' }), activityMet({ activity: 'correr', intensity: 'intensa' }), activityMet({ activity: 'natacion', intensity: 'suave' }), activityMet({ activity: 'yoga', intensity: 'suave' }), activityMet({ activity: 'otra', intensity: 'intensa' })], [4.3, 11, 5.8, 2.5, 6]);
+// 65 kg, 160 cm, 30 años (mujer): RMR 1339, k = 1339/(25,2·65) = 0,8175 ; 8,0·3,5·65/200 = 9,1 kcal/min · 45 min = 409,5 · k = 334,8 → 335
+const w65 = { gender: 'f', heightCm: 160, birthYear: Y - 30, weights: [{ date: '2026-01-01', kg: 65 }] };
+near('45 min bici, 15 km, 65 kg (bruto)', activityKcal(w65, { activity: 'bici', intensity: 'moderada', km: 15, mins: 45 }, { year: Y }).raw, 409.5 * 1339 / (25.2 * 65), 1e-6);
+eq('45 min bici, 15 km, 65 kg (kcal)', activityKcal(w65, { activity: 'bici', intensity: 'moderada', km: 15, mins: 45 }, { year: Y }).kcal, 335);
 
 console.log(fails ? `\n${fails} fallo(s)` : '\nTodo correcto');
 process.exit(fails ? 1 : 0);

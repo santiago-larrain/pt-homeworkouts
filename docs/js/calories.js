@@ -71,3 +71,30 @@ export function sessionKcal(profile, items, lookup, opts = {}) {
 
 // Texto «≈ 120 kcal» (menos de 3 kcal → null: no se muestra)
 export const kcalText = n => (n == null || n < 3) ? null : `≈ ${n} kcal`;
+
+// ── Actividades registradas a mano (v1.16): bicicleta, caminata, correr, natación, yoga y otra.
+// kcal = MET × 3,5 × kg / 200 × minutos × k (la misma corrección metabólica que las sesiones). MET del Compendio de Actividad Física
+// (Ainsworth 2011, redondeados a la intensidad Suave / Moderada / Intensa); ver project/RESEARCH_CALORIES.md para los valores sin verificar.
+export const ACTIVITIES = [
+  { id: 'bici', name: 'Bicicleta', icon: 'bike', km: true, met: [4.0, 6.8, 8.0] },
+  { id: 'caminata', name: 'Caminata', icon: 'walk', km: true, met: [3.5, 4.3, 5.0] },
+  { id: 'correr', name: 'Correr', icon: 'run', km: true, met: [8.0, 9.8, 11.0] },
+  { id: 'natacion', name: 'Natación', icon: 'swim', km: true, met: [5.8, 7.0, 9.8] },
+  { id: 'yoga', name: 'Yoga', icon: 'yoga', km: false, met: [2.5, 3.0, 4.0] },
+  { id: 'otra', name: 'Otra', icon: 'pulse', km: false, met: [3.0, 4.5, 6.0] },
+];
+export const ACTIVITY_BY_ID = Object.fromEntries(ACTIVITIES.map(a => [a.id, a]));
+export const INTENSITIES = [['suave', 'Suave'], ['moderada', 'Moderada'], ['intensa', 'Intensa']];
+// Bicicleta por velocidad media (km/h): ocio < 16 → 4,0 · 16–19 → 6,8 · 19–22 → 8,0 · 22–25,5 → 10,0 · > 25,5 → 12,0
+export function bikeMetBySpeed(kmh) { return kmh < 16 ? 4.0 : kmh < 19 ? 6.8 : kmh < 22 ? 8.0 : kmh <= 25.5 ? 10.0 : 12.0; }
+export function activityMet({ activity, intensity, km, mins }) {
+  const a = ACTIVITY_BY_ID[activity] || ACTIVITY_BY_ID.otra, i = Math.max(0, INTENSITIES.findIndex(x => x[0] === intensity));
+  if (activity === 'bici' && km > 0 && mins > 0) return bikeMetBySpeed(km / (mins / 60));
+  return a.met[i === -1 ? 1 : i];
+}
+// → { kcal (múltiplo de 5), raw, met, kg, estimated }
+export function activityKcal(profile, act, opts = {}) {
+  const { corrected = true, year } = opts, body = bodyOf(profile, year), k = kFactor(body, corrected), met = activityMet(act);
+  const raw = kcalPerMin(met, body.kg, k) * Math.max(0, act.mins);
+  return { kcal: round5(raw), raw, met, k, kg: body.kg, estimated: body.defaults.length > 0 };
+}

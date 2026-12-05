@@ -145,3 +145,19 @@ Los METs "de esfuerzo" abajo son lo que se guarda en `met` (sin descanso). Ancla
 - La corrección por RMR depende de ecuaciones predictivas (error típico ±10 %) y de datos opcionales ingresados por la usuaria.
 - El ajuste por carga (2.5) es una heurística propia, sin validación publicada.
 - Los kcal no deben usarse para reprimir ni "ganarse" comida: la UI debe mostrarlos de forma neutral y opcional (principio de refuerzo positivo del Plan v2).
+
+## Actividades registradas a mano (v1.16)
+
+`activityKcal` (js/calories.js): igual que las sesiones, `MET × 3,5 × kg / 200 × minutos × k` (misma corrección metabólica k, redondeo a múltiplos de 5). MET usados:
+
+| Actividad | Suave | Moderada | Intensa | Referencia (Compendio 2011) |
+|---|---|---|---|---|
+| Bicicleta, con distancia | por velocidad media: < 16 km/h 4,0 · 16–19 6,8 · 19–22 8,0 · 22–25,5 10,0 · > 25,5 12,0 | | | códigos 01010–01050 (< 10 mph ocio 4,0; 10–11,9 mph 6,8; 12–13,9 mph 8,0; 14–15,9 mph 10,0; 16–19 mph 12,0) |
+| Bicicleta, sin distancia | 4,0 | 6,8 | 8,0 | ídem |
+| Caminata | 3,5 | 4,3 | 5,0 | 17190 (≈ 4,5–5 km/h), 17200 (≈ 5,6 km/h), 17220 (≈ 6,4 km/h) |
+| Correr | 8,0 | 9,8 | 11,0 | 12030 (8 km/h), 12050 (9,7 km/h), 12070 (11,3 km/h) |
+| Natación | 5,8 | 7,0 | 9,8 | 18310 lenta 5,8 · rápida 9,8 |
+| Yoga | 2,5 | 3,0 | 4,0 | hatha 2,5; power yoga 4,0 |
+| Otra | 3,0 | 4,5 | 6,0 | valor genérico propio |
+
+**Sin verificar en línea** (el sitio del Compendio no estaba accesible desde el entorno de desarrollo; los valores salen del Compendio 2011 de memoria y del pedido): los umbrales km/h de la bicicleta están redondeados desde mph (10 mph = 16,1 km/h, 12 = 19,3, 14 = 22,5, 16 = 25,7); el MET intermedio de natación (7,0), el de yoga moderado (3,0) y toda la fila «Otra» son interpolaciones/heurísticas propias. Ejemplo: 45 min de bicicleta, 15 km (20 km/h → 8,0 MET), 65 kg, 160 cm, 30 años → ≈ 335 kcal (autotest en `project/tools/test_calories.mjs`).
