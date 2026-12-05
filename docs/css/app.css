@@ -800,7 +800,7 @@ input[type="time"].inline { width: auto; min-width: 9.5em; text-align: right; }
 .p-minibtns .btn .i { width: 16px; height: 16px; margin-right: 6px; }
 #pAdjBox { display: contents; }
 /* hoja de la tarjeta, día del calendario y foto en el detalle */
-.card-prev img { display: block; margin: 0 auto; width: min(100%, 300px); height: auto; aspect-ratio: 4 / 5; border-radius: var(--r-lg); box-shadow: var(--sh-2); background: var(--fill); }
+.card-prev img { display: block; margin: 0 auto; width: min(100%, 300px); height: auto; aspect-ratio: 2 / 3; border-radius: var(--r-lg); box-shadow: var(--sh-2); background: var(--fill); }
 .card-btns { display: flex; gap: var(--s2); } .card-btns .btn { flex: 1; margin-top: 0; } .card-btns .btn .i { width: 18px; height: 18px; margin-right: 6px; }
 .gf.center { text-align: center; }
 .cardsheet .btn.danger.small { width: 100%; background: transparent; color: var(--danger); }

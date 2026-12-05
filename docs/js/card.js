@@ -1,12 +1,12 @@
-// Póster para compartir (v1.19): la foto de la sesión como héroe (recorte «cover» con sesgo hacia arriba) y un panel inclinado abajo con
+// Póster para compartir (v1.19, 2:3 desde v1.21): la foto de la sesión como héroe (recorte «cover» con sesgo hacia arriba) arriba (cuadrada, sin nada encima salvo la cabecera) y un panel liso abajo con
 // el plan, ¡Lista!, cifras con íconos (duración real del entrenamiento, kcal, ejercicios, repeticiones), efecto (Fuerza/Cardio),
-// miniatura del mapa muscular con los 3 músculos principales, racha con la llama, hito y esfuerzo. 1080×1350 PNG en un <canvas>.
+// miniatura del mapa muscular con los 3 músculos principales, racha con la llama, hito y esfuerzo. 1080×1620 PNG (2:3) en un <canvas>.
 // Se regenera siempre desde los datos de la sesión (en IndexedDB solo está la foto). Nada sale del dispositivo.
 import { effectLabel, EFFORT_LABELS } from './effect.js';
 import { loadImage } from './photos.js';
 import { muscleMapSVG, MM_CSS, mmDarkVars, topMuscles } from './musclemap.js';
 
-export const CARD_W = 1080, CARD_H = 1350;
+export const CARD_W = 1080, CARD_H = 1620, PHOTO_H = 1080;
 const FONT = 'ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 const FLAME = 'M12 1C13.2 4.4 16.4 6.2 17.8 9.6C18.4 8.4 18.4 7 18 5.6C20.4 8 21 11.6 21 14.4C21 19 17 22.8 12 22.8C7 22.8 3 19 3 14.4C3 11.4 4.6 9 6.6 7.2C6.6 9 7.2 10.2 8.2 11C8 7.4 9.6 3.8 12 1Z';
 
@@ -71,39 +71,33 @@ export async function composeCard(photoBlob, d) {
   const c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H;
   const g = c.getContext('2d'), accent = /^#[0-9a-f]{6}$/i.test(d.accent || '') ? d.accent : '#FF6E9C', W = CARD_W, H = CARD_H;
   g.fillStyle = '#17121D'; g.fillRect(0, 0, W, H);
+  const PH = PHOTO_H;
+  g.save(); g.beginPath(); g.rect(0, 0, W, PH); g.clip();
   if (photoBlob) {
     const url = URL.createObjectURL(photoBlob);
     try {
-      const img = await loadImage(url), s = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
-      g.drawImage(img, (W - w) / 2, (H - h) * 0.12, w, h);   // sesgo hacia arriba: la cara suele quedar en el tercio superior
+      const img = await loadImage(url), s = Math.max(W / img.naturalWidth, PH / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
+      g.drawImage(img, (W - w) / 2, (PH - h) * 0.12, w, h);   // sesgo hacia arriba: la cara suele quedar en el tercio superior
     } finally { URL.revokeObjectURL(url); }
-  } else { const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, rgba(accent, 0.55)); bg.addColorStop(1, '#17121D'); g.fillStyle = bg; g.fillRect(0, 0, W, H); }
+  } else { const bg = g.createLinearGradient(0, 0, W, PH); bg.addColorStop(0, rgba(accent, 0.55)); bg.addColorStop(1, '#17121D'); g.fillStyle = bg; g.fillRect(0, 0, W, PH); }
+  const top = g.createLinearGradient(0, 0, 0, 300); top.addColorStop(0, 'rgba(12,8,18,.55)'); top.addColorStop(1, 'rgba(12,8,18,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 300);
+  g.restore();
+  // panel liso (recto, sin franja de acento) con una sombra apenas visible sobre la foto
+  const pg = g.createLinearGradient(0, PH, 0, H); pg.addColorStop(0, '#1E1727'); pg.addColorStop(1, '#130E1A'); g.fillStyle = pg; g.fillRect(0, PH, W, H - PH);
+  const sh = g.createLinearGradient(0, PH - 16, 0, PH); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = sh; g.fillRect(0, PH - 16, W, 16);
   g.textBaseline = 'alphabetic';
-  const X = 72, CW = W - X * 2, white = '#fff', soft = 'rgba(255,255,255,.7)';
+  const X = 64, CW = W - X * 2, white = '#fff', soft = 'rgba(255,255,255,.7)';
 
-  // ── contenido (se apila desde abajo: nada queda flotando si faltan datos)
+  // ── contenido del panel (1080×540): titular, cifras, efecto + músculos, pie. Si faltan datos, el bloque inferior se omite y el resto se centra.
   const tops = d.load ? topMuscles(d.load, 3) : [];
-  const hasMap = tops.length > 0, hasEff = !!d.effect, lowerH = hasMap ? 250 : hasEff ? 150 : 0;
-  const footerY = 1306, lowerTop = footerY - 44 - lowerH;
-  const tiles = [['clock', durText(d.secs), d.secs >= 3600 ? 'h' : 'min', 'clock']];
+  const hasMap = tops.length > 0, hasEff = !!d.effect, hasLower = hasMap || hasEff;
+  const tiles = [['clock', durText(d.secs), d.secs >= 3600 ? 'h' : 'min']];
   if (d.kcal != null && d.kcal >= 3) tiles.push(['flame', `≈${num(d.kcal)}`, 'kcal']);
-  if (d.exercises > 0) tiles.push(['dumbbell', num(d.exercises), d.exercises === 1 ? 'ejerc.' : 'ejerc.']);
+  if (d.exercises > 0) tiles.push(['dumbbell', num(d.exercises), 'ejerc.']);
   if (d.reps > 0) tiles.push(['repeat', num(d.reps), 'reps']);
-  const cols = tiles.length <= 3 ? tiles.length : 2, rows = Math.ceil(tiles.length / cols), rowH = 100, tileH = rows * rowH, tilesY = lowerTop - 30 - tileH;
-  g.font = fontOf(900, 10); const ns = fit(g, d.planName || 'Entrenamiento', CW, 104, 900, 56);
-  const nameY = tilesY - 44, pillY = nameY - Math.round(ns * 0.74) - 78, edgeBase = pillY - 64;   // borde inclinado del panel
-
-  // ── escrutinios: arriba (cabecera) y panel inclinado abajo
-  const top = g.createLinearGradient(0, 0, 0, 330); top.addColorStop(0, 'rgba(12,8,18,.62)'); top.addColorStop(1, 'rgba(12,8,18,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 330);
-  const soften = g.createLinearGradient(0, edgeBase - 260, 0, edgeBase + 40); soften.addColorStop(0, 'rgba(12,8,18,0)'); soften.addColorStop(1, 'rgba(12,8,18,.55)'); g.fillStyle = soften; g.fillRect(0, edgeBase - 260, W, 300);
-  const rise = 64;
-  g.beginPath(); g.moveTo(0, edgeBase + rise); g.lineTo(W, edgeBase); g.lineTo(W, H); g.lineTo(0, H); g.closePath();
-  const pg = g.createLinearGradient(0, edgeBase, 0, H); pg.addColorStop(0, 'rgba(18,12,26,.86)'); pg.addColorStop(0.35, 'rgba(15,10,22,.94)'); pg.addColorStop(1, 'rgba(11,7,17,.98)'); g.fillStyle = pg; g.fill();
-  // franja de acento a lo largo del borde
-  g.save(); g.lineCap = 'butt'; g.strokeStyle = accent; g.lineWidth = 10; g.beginPath(); g.moveTo(0, edgeBase + rise); g.lineTo(W, edgeBase); g.stroke();
-  g.strokeStyle = rgba(accent, 0.4); g.lineWidth = 4; g.beginPath(); g.moveTo(0, edgeBase + rise + 22); g.lineTo(W, edgeBase + 22); g.stroke(); g.restore();
-  // marco fino
-  g.strokeStyle = 'rgba(255,255,255,.38)'; g.lineWidth = 3; roundRect(g, 18, 18, W - 36, H - 36, 40); g.stroke();
+  const off = hasLower ? 0 : 70, footerY = 1580;
+  const pillY = PH + 38 + off, nameY = pillY + 58 + 74 + 0, tilesY = nameY + 26 + off * 0, rowH = 84, lowerTop = tilesY + rowH + 14;
+  g.font = fontOf(900, 10); const ns = fit(g, d.planName || 'Entrenamiento', CW, 76, 900, 44);
 
   // ── cabecera: hito y esfuerzo (izquierda), racha (derecha)
   const chip = (x, y, text, lead) => {   // pastilla de vidrio con texto; devuelve su ancho
@@ -128,55 +122,61 @@ export async function composeCard(photoBlob, d) {
 
   // ── titular
   const word = d.partial ? '¡Buen avance!' : (d.gender === 'm' ? '¡Listo!' : '¡Lista!');
-  g.font = fontOf(900, 34); const ww = g.measureText(word.toUpperCase()).width + 44;
-  g.save(); g.translate(X, pillY); g.rotate(-0.03); g.fillStyle = accent; roundRect(g, 0, 0, ww, 58, 29); g.fill(); g.fillStyle = '#1B0A14'; g.fillText(word.toUpperCase(), 22, 41); g.restore();
+  g.font = fontOf(900, 30); const ww = g.measureText(word.toUpperCase()).width + 44;
+  g.fillStyle = accent; roundRect(g, X, pillY, ww, 52, 26); g.fill(); g.fillStyle = '#1B0A14'; g.font = fontOf(900, 30); g.fillText(word.toUpperCase(), X + 22, pillY + 37);
   const name = d.planName || 'Entrenamiento'; g.font = fontOf(900, ns); g.fillStyle = white;
-  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 18; g.fillText(ellipsize(g, name, CW), X, nameY); g.shadowBlur = 0;
+  g.fillText(ellipsize(g, name, CW), X, nameY);
   
   // ── cifras: ícono grande a la izquierda, número grande y unidad pequeña a su derecha
-  const cw = CW / cols;
+  // anchos naturales con tamaño común (baja hasta que quepan) y huecos iguales entre cifras
+  let fs = 60, isz = 52, meas;
+  do {
+    meas = tiles.map(([, v, u]) => { g.font = fontOf(900, fs); const vw = g.measureText(v).width; g.font = fontOf(600, 24); return { vw, uw: g.measureText(u).width, w: isz + 12 + vw + 8 + g.measureText(u).width }; });
+    if (meas.reduce((a, m) => a + m.w, 0) + 20 * (tiles.length - 1) <= CW) break; fs -= 2; isz = Math.max(36, isz - 2);
+  } while (fs > 30);
+  const gap = tiles.length > 1 ? (CW - meas.reduce((a, m) => a + m.w, 0)) / (tiles.length - 1) : 0;
+  let tx0 = X;
   tiles.forEach(([ic, v, u], i) => {
-    const x = X + (i % cols) * cw, y = tilesY + Math.floor(i / cols) * rowH, isz = cols === 3 ? 56 : 66;
-    icon(g, ic, x + isz / 2, y + rowH / 2 - 8, isz, accent);
-    const tx = x + isz + 16, avail = cw - isz - 16 - 12; g.font = fontOf(600, 28); const uw = g.measureText(u).width + 8;
-    const fs = fit(g, v, avail - uw, cols === 3 ? 64 : 80, 900, 34); g.fillStyle = white; g.fillText(v, tx, y + rowH / 2 + fs * 0.34 - 8);
-    const vw = g.measureText(v).width; g.font = fontOf(600, 28); g.fillStyle = soft; g.fillText(u, tx + vw + 8, y + rowH / 2 + fs * 0.34 - 8);
+    const m = meas[i], y = tilesY, by = y + rowH / 2 + fs * 0.34;
+    icon(g, ic, tx0 + isz / 2, y + rowH / 2, isz, accent);
+    g.font = fontOf(900, fs); g.fillStyle = white; g.fillText(v, tx0 + isz + 12, by);
+    g.font = fontOf(600, 24); g.fillStyle = soft; g.fillText(u, tx0 + isz + 12 + m.vw + 8, by);
+    tx0 += m.w + gap;
   });
 
-  // ── efecto del entrenamiento + músculos
-  const mapH = 236, colW = hasMap ? CW - 250 : CW;
+  // ── efecto del entrenamiento + músculos (izquierda) y miniatura (derecha)
+  const lowerH = footerY - 52 - lowerTop, mapH = Math.min(176, lowerH - 8), colW = hasMap ? CW - mapH * 0.95 - 40 : CW;
   if (hasEff) {
-    const y0 = lowerTop + 22;
+    const y0 = lowerTop + 26;
     [['Fuerza', d.effect.str], ['Cardio', d.effect.aer]].forEach(([nm, v], k) => {
-      const y = y0 + k * 54, bx = X + 138, bw = Math.min(310, colW - 138 - 190), bh = 18;
-      g.fillStyle = 'rgba(255,255,255,.86)'; g.font = fontOf(700, 30); g.fillText(nm, X, y + 9);
-      g.fillStyle = 'rgba(255,255,255,.16)'; roundRect(g, bx, y - 9, bw, bh, 9); g.fill();
-      if (v > 0) { const fg = g.createLinearGradient(bx, 0, bx + bw, 0); fg.addColorStop(0, rgba(accent, 0.65)); fg.addColorStop(1, accent); g.fillStyle = fg; roundRect(g, bx, y - 9, Math.max(bh, bw * Math.min(5, v) / 5), bh, 9); g.fill(); }
-      const t = v.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); g.font = fontOf(800, 30); const tw2 = g.measureText(t).width; g.fillStyle = white; g.fillText(t, bx + bw + 20, y + 9);
-      g.fillStyle = soft; g.font = fontOf(500, 24); g.fillText(effectLabel(v), bx + bw + 20 + tw2 + 12, y + 9);
+      const y = y0 + k * 46, bx = X + 128, bw = Math.min(300, colW - 128 - 200), bh = 16;
+      g.fillStyle = 'rgba(255,255,255,.86)'; g.font = fontOf(700, 28); g.fillText(nm, X, y + 9);
+      g.fillStyle = 'rgba(255,255,255,.16)'; roundRect(g, bx, y - 7, bw, bh, 8); g.fill();
+      if (v > 0) { const fg = g.createLinearGradient(bx, 0, bx + bw, 0); fg.addColorStop(0, rgba(accent, 0.65)); fg.addColorStop(1, accent); g.fillStyle = fg; roundRect(g, bx, y - 7, Math.max(bh, bw * Math.min(5, v) / 5), bh, 8); g.fill(); }
+      const t = v.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); g.font = fontOf(800, 28); const tw2 = g.measureText(t).width; g.fillStyle = white; g.fillText(t, bx + bw + 18, y + 9);
+      g.fillStyle = soft; g.font = fontOf(500, 22); g.fillText(effectLabel(v), bx + bw + 18 + tw2 + 10, y + 9);
     });
   }
   if (hasMap) {
-    // chips de los 3 músculos principales
-    let cx = X, cy = lowerTop + (hasEff ? 136 : 40); const maxX = X + colW;
-    if (!hasEff) { g.fillStyle = soft; g.font = fontOf(600, 26); g.fillText('Hoy trabajaste', X, lowerTop + 30); cy = lowerTop + 56; }
+    let cx = X, cy = hasEff ? lowerTop + 26 + 46 + 28 : lowerTop + 40; const maxX = X + colW;
+    if (!hasEff) { g.fillStyle = soft; g.font = fontOf(600, 24); g.fillText('Hoy trabajaste', X, lowerTop + 26); }
     tops.forEach(t => {
-      g.font = fontOf(700, 26); const w = g.measureText(t.name).width + 36;
-      if (cx + w > maxX) { if (cx === X) return; cx = X; cy += 54; }
-      if (cy + 46 > footerY - 40) return;
-      g.fillStyle = rgba(accent, 0.22); roundRect(g, cx, cy, w, 44, 22); g.fill(); g.strokeStyle = rgba(accent, 0.7); g.lineWidth = 2; g.stroke();
-      g.fillStyle = white; g.fillText(t.name, cx + 18, cy + 31); cx += w + 10;
+      g.font = fontOf(700, 24); const w = g.measureText(t.name).width + 32;
+      if (cx + w > maxX) { if (cx === X) return; cx = X; cy += 50; }
+      if (cy + 42 > footerY - 52) return;
+      g.fillStyle = rgba(accent, 0.22); roundRect(g, cx, cy, w, 40, 20); g.fill(); g.strokeStyle = rgba(accent, 0.7); g.lineWidth = 2; g.stroke();
+      g.fillStyle = white; g.fillText(t.name, cx + 16, cy + 28); cx += w + 10;
     });
     try {
       const m = await mapImage(d.load, d.gender === 'm' ? 'm' : 'f', mapH);
-      const mx = W - X - m.w + 6, my = lowerTop + (lowerH - m.h) / 2;
-      g.fillStyle = 'rgba(255,255,255,.14)'; roundRect(g, mx - 14, my - 10, m.w + 28, m.h + 20, 28); g.fill();
+      const mx = W - X - m.w, my = lowerTop + (lowerH - m.h) / 2;
+      g.fillStyle = 'rgba(255,255,255,.1)'; roundRect(g, mx - 12, my - 8, m.w + 24, m.h + 16, 24); g.fill();
       g.drawImage(m.img, mx, my, m.w, m.h);
     } catch (e) { console.warn('mapa', e); }
   }
 
   // ── pie
-  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(X, footerY - 40, CW, 2);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(X, footerY - 44, CW, 2);
   g.fillStyle = accent; g.font = fontOf(900, 30); if ('letterSpacing' in g) g.letterSpacing = '6px'; g.fillText((d.appName || 'Entrena').toUpperCase(), X, footerY); if ('letterSpacing' in g) g.letterSpacing = '0px';
   g.textAlign = 'right'; g.fillStyle = soft; g.font = fontOf(600, 30); g.fillText(dateText(d.date), W - X, footerY); g.textAlign = 'left';
   return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('No se pudo crear la imagen'))), 'image/png'));
