@@ -27,6 +27,12 @@
 - Recordatorios por perfil (días, hora, on/off): archivo `.ics` para Calendario (sin Atajo) y, con el Atajo «Entrena» instalado, creación/edición/apagado desde la app.
 - Conexión con Apple Salud vía Atajo: importar peso y estatura (`?health=`) y guardar entrenamientos completados. Guía en `project/SHORTCUT.md`.
 
+## Hecho en v1.16 (rama v2)
+- Planes Andrómeda (≈ 34 min) y Vía Láctea (≈ 24 min) para Anita; todos los planes incluidos con nombres espaciales; ★ por plan, rotación en Inicio y «Archivo».
+- Registrar actividad (bici, caminata, correr, natación, yoga, otra) con kcal por MET; cuenta para la meta semanal, calendario e historial.
+- Ajuste al terminar: una sugerencia (alternativa más fácil / quitar, o progresión) aplicable con un toque.
+- Pendiente: verificar en línea los MET de natación/yoga/«otra» (ver `RESEARCH_CALORIES.md`); ajuste al terminar en planes en pareja; reps reales por ejercicio en lugar del supuesto «terminó el máximo».
+
 ## Pendiente inmediato
 - [ ] Construir y firmar el Atajo «Entrena» en un iPhone (`project/SHORTCUT.md`), compartirlo por iCloud y pegar el enlace en `docs/js/health.js` (`installURL`).
 - [ ] Probar en el iPhone: el retorno `?health=` abre Safari (no la app instalada); «Pegar datos del atajo» es el camino fiable.

@@ -16,7 +16,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.15';
+const APP_VERSION = '1.16';
+// ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
+const SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
 const BADGE = ['A', '1', '2', '3', '4', '5', '6', '7', '8'];
 const DAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -292,6 +294,16 @@ function actSheetHTML() {
     <p class="gf center" id="actKcal">${esc(actKcalText(d))}</p>
     ${d.err ? `<p class="gf err">${esc(d.err)}</p>` : ''}
     ${edit ? group([row({ title: '<span class="danger">Eliminar actividad</span>', a: 'actDel' })]) : ''}</div>`;
+}
+
+// texto de una dosis para las sugerencias: «12–15 reps», «30 s»
+const doseNum = d => d.type === 'time' ? fmtSecs(d.secs) : `${d.min === d.max ? d.min : `${d.min}–${d.max}`}${d.unit && d.unit !== 'reps' ? ' ' + d.unit : ''}`;
+// alternativa más fácil: mismo grupo, músculo en foco en común, nivel ≤, solo implementos del plan, que no esté ya en el bloque (prefiere nivel menor)
+function easierAlt(plan, sec, X) {
+  const eq = new Set(['ninguno', ...equipOf(plan)]), here = new Set(sec.items.map(i => i.move));
+  const fx = new Set((X.focus || []).flatMap(n => canonicalMuscles(n))), ov = m => (m.focus || []).flatMap(n => canonicalMuscles(n)).filter(n => fx.has(n)).length;
+  return MOVES.filter(m => m.id !== X.id && !here.has(m.id) && groupOf(m) === groupOf(X) && (m.level || 1) <= (X.level || 1) && (m.equipment || []).every(e => eq.has(e)) && ov(m) > 0)
+    .sort((a, b) => ((a.level || 1) - (b.level || 1)) || (ov(b) - ov(a)) || a.name.localeCompare(b.name, 'es'))[0] || null;
 }
 
 // ───────────────────────── VISTAS
@@ -1081,6 +1093,7 @@ const A = {
   pClose: () => P.askClose(), pSave: () => P.save(),
   pAnimToggle: () => { set().animate = !set().animate; store.save(); P.renderStep(); },
   pSettings: () => P.openSettings(),
+  pAdj: el => P.adjPick(el.dataset.k), pAdjUndo: () => P.adjUndoDo(),
 };
 
 function healthSheetHTML() {
@@ -1172,13 +1185,13 @@ function applyTheme() {
 
 // ───────────────────────── REPRODUCTOR
 const P = {
-  steps: null, i: 0, endsAt: 0, remain: 0, paused: false, stepStart: 0, sessionStart: 0, active: 0, worked: 0, lastBeep: null, timer: null, stops: [], mood: null, plan: null, wake: null, doneSections: new Set(), onlySection: null, duoMarks: {}, log: {}, result: null,
+  steps: null, i: 0, endsAt: 0, remain: 0, paused: false, stepStart: 0, sessionStart: 0, active: 0, worked: 0, lastBeep: null, timer: null, stops: [], mood: null, plan: null, wake: null, doneSections: new Set(), onlySection: null, duoMarks: {}, log: {}, result: null, adj: {}, analysis: null, sugg: null,
 
   start(plan, onlySection) {
     this.plan = plan; this.onlySection = onlySection; this.steps = buildSteps(plan, set(), onlySection);
     this.totalWork = this.steps.filter(s => s.type === 'work').length;
     this.i = 0; this.worked = 0; this.mood = null; this.paused = false; this.active = 0; this.doneSections = new Set();
-    this.sessionStart = Date.now(); this.lastTick = Date.now(); this.log = {}; this.result = null;
+    this.sessionStart = Date.now(); this.lastTick = Date.now(); this.log = {}; this.result = null; this.adj = {}; this.analysis = null; this.sugg = null; this.adjUndo = null;
     $('#player').classList.add('on'); document.body.classList.add('playing'); applyTheme();
     this.enter(0);
     clearInterval(this.timer); this.timer = setInterval(() => this.update(), 100);
@@ -1220,6 +1233,7 @@ const P = {
       // si la pantalla estuvo bloqueada, avanza en silencio los pasos vencidos
       while (rem <= 0 && guard++ < 50) {
         const over = -rem;
+        this.adjMark(this.step, false);
         this.markWorked(this.step);
         if (this.i + 1 >= this.steps.length) return;
         const quiet = over > 1.5;
@@ -1237,7 +1251,9 @@ const P = {
   },
   markWorked(s) { if (s && s.type === 'work' && !s._done) { s._done = true; this.worked++; this.doneSections.add(s.section.name); } },
   next(done = false) {
-    const s = this.step; if (s.type === 'work' && (done || (s.secs != null && this.remain <= 1))) this.markWorked(s);
+    const s = this.step, finished = s.type === 'work' && (done || (s.secs != null && this.remain <= 1));
+    this.adjMark(s, !finished);
+    if (finished) this.markWorked(s);
     if (this.i + 1 < this.steps.length) { sfx.tap(); this.paused = false; this.enter(this.i + 1); }
   },
   duoDone(w) { this.duoMarks[w] = !this.duoMarks[w]; sfx.tap(); if (this.duoMarks.a && this.duoMarks.b) this.next(true); else this.renderControls(); },
@@ -1380,11 +1396,107 @@ const P = {
     const bar = $('#player .p-segs'); if (bar) bar.setAttribute('aria-valuenow', Math.round(all / (segs.length || 1) * 100));
   },
 
+
+  // ── ajuste al terminar (v1.16): qué ejercicios se saltaron o costaron, y una sola sugerencia
+  // por cada paso de trabajo: ¿se saltó antes de terminar?, tiempo real hasta «Hecho» (solo repeticiones manuales) frente al esperado (reps máx × segundos por repetición)
+  adjMark(s, skipped) {
+    if (!s || s.type !== 'work' || s.duo) return;
+    const e = this.log[s.key];
+    this.adj[s.key] = { sk: !!skipped, t: e ? e.secs : 0, exp: s.secs == null && s.repsMax ? s.repsMax * set().secsPerRep : 0 };
+  },
+  analyze() {
+    if (this.duo) return { items: [], easy: {} };
+    const by = new Map();
+    this.steps.filter(s => s.type === 'work').forEach(s => {
+      const k = `${s.sectionIdx}|${s.itemIdx}`, it = by.get(k) || { sec: s.sectionIdx, idx: s.itemIdx, move: s.move, rounds: new Map(), ratios: [], unknown: false };
+      const a = this.adj[s.key], r = it.rounds.get(s.round) || { sk: false, slow: false };
+      if (!a) it.unknown = true;
+      else { if (a.sk) r.sk = true; if (a.exp) { it.ratios.push(a.t / a.exp); if (a.t > SLOW * a.exp) r.slow = true; } }
+      it.rounds.set(s.round, r); by.set(k, it);
+    });
+    const items = [...by.values()].map(it => {
+      const rs = [...it.rounds.values()];
+      return { ...it, skipped: rs.filter(r => r.sk).length, slow: rs.filter(r => r.slow).length, mean: it.ratios.length ? it.ratios.reduce((a, b) => a + b, 0) / it.ratios.length : 1 };
+    });
+    const easy = {};
+    items.filter(it => !it.skipped && !it.slow && !it.unknown).forEach(it => { const d = doseOf(this.plan.sections[it.sec].items[it.idx]); easy[it.move.id] = d.type === 'reps' ? d.max : 0; });
+    return { items, easy };
+  },
+  suggest() {
+    const plan = this.plan, A_ = this.analysis, dis = S().adjust.dismissed;
+    if (this.duo || !A_) return null;
+    const hard = A_.items.filter(it => it.skipped >= 1 || it.slow >= 2).sort((a, b) => (b.skipped - a.skipped) || (b.slow - a.slow));
+    if (hard.length) {   // un día difícil: nada de progresiones; solo se propone ajustar lo que costó (y no se repite si ya dijo «Dejar»)
+      const it = hard.find(x => !dis[`hard|${plan.id}|${x.move.id}`]); if (!it) return null;
+      const alt = easierAlt(plan, plan.sections[it.sec], it.move);
+      return { kind: 'hard', sec: it.sec, idx: it.idx, move: it.move, alt, key: `hard|${plan.id}|${it.move.id}` };
+    }
+    const prev = profEntries(S().activeProfile).filter(h => h.type !== 'activity' && !h.partial && h.planId === plan.id && h.easy).sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+    const kg = store.active.loads ? store.active.loads.dumbbellKg : 0;
+    const ok = A_.items.filter(it => !it.unknown && !it.skipped && !it.slow && !['movilidad', 'elongacion'].includes(groupOf(it.move)))
+      .map(it => ({ it, item: plan.sections[it.sec].items[it.idx] })).map(x => ({ ...x, d: doseOf(x.item) })).filter(x => x.d.type === 'reps' || x.d.type === 'time');
+    for (const x of ok) {   // mancuernas con repeticiones al máximo dos veces seguidas → una mancuerna más pesada
+      const key = `heavy|${plan.id}|${x.it.move.id}|${kg}`;
+      if (x.d.type === 'reps' && (x.it.move.equipment || []).includes('mancuernas') && x.d.max >= DB_CAP && prev && (prev.easy[x.it.move.id] || 0) >= DB_CAP && !dis[key]) return { kind: 'heavy', sec: x.it.sec, idx: x.it.idx, move: x.it.move, key };
+    }
+    const cand = [...ok.filter(x => x.d.type === 'reps' && x.d.max < REPS_TOP).sort((a, b) => a.it.mean - b.it.mean), ...ok.filter(x => x.d.type === 'time' && x.d.secs < TIME_TOP)];
+    for (const x of cand) {
+      const nd = clone(x.d);
+      if (nd.type === 'reps') { nd.min += 2; nd.max += 2; } else nd.secs += 5;
+      const key = `prog|${plan.id}|${x.it.move.id}|${doseText(nd)}`;
+      if (dis[key]) continue;
+      return { kind: 'prog', sec: x.it.sec, idx: x.it.idx, move: x.it.move, from: x.d, to: nd, key };
+    }
+    return null;
+  },
+  adjHTML() {
+    const g = this.sugg; if (!g) return '';
+    const n = esc(g.move.name), b = (k, l, cls = '') => `<button class="btn tinted dark ${cls}" data-a="pAdj" data-k="${k}">${esc(l)}</button>`;
+    if (g.done) return `<div class="p-adj ok" id="pAdj" role="status"><p>${I.check}<span>${esc(g.done)}</span></p>${g.undo ? `<button class="btn plain dark small" data-a="pAdjUndo">Deshacer</button>` : ''}</div>`;
+    let tx, btns;
+    if (g.kind === 'hard') {
+      tx = `«${n}» costó hoy. ¿Para la próxima?`;
+      btns = (g.alt ? b('swap', `Cambiar por ${g.alt.name}`) : '') + b('drop', 'Quitar') + b('keep', 'Dejar', 'ghost');
+    } else if (g.kind === 'prog') {
+      tx = `Todo fluyó. Próxima vez: «${n}» ${doseNum(g.from)} → ${doseNum(g.to)}`;
+      btns = b('apply', 'Aplicar') + b('later', 'Ahora no', 'ghost');
+    } else {
+      tx = `Prueba una mancuerna más pesada para «${n}».`;
+      btns = b('ok', 'Entendido');
+    }
+    return `<div class="p-adj rise d3" id="pAdj"><small>Ajuste para la próxima</small><p>${tx}</p><div class="p-adj-btns">${btns}</div></div>`;
+  },
+  adjPick(k) {
+    const g = this.sugg; if (!g || g.done) return;
+    const sec = this.plan.sections[g.sec], it = sec && sec.items[g.idx];
+    const dis = () => { S().adjust.dismissed[g.key] = new Date().toISOString(); };
+    let msg = null, undo = null;
+    if (!it || it.move !== g.move.id) { g.done = 'Ese ejercicio ya cambió en el plan'; }
+    else if (k === 'swap' && g.alt) {
+      const before = clone(it); it.move = g.alt.id; it.dose = clone(MOVE_BY_ID[g.alt.id].dose);
+      msg = `Listo: «${g.alt.name}» en lugar de «${g.move.name}»`; undo = () => { sec.items[g.idx] = before; };
+    } else if (k === 'drop') {
+      const before = sec.items.splice(g.idx, 1)[0]; msg = `Listo: quitamos «${g.move.name}» del plan`; undo = () => { sec.items.splice(g.idx, 0, before); };
+    } else if (k === 'apply') {
+      const before = clone(it.dose || null); it.dose = clone(g.to); msg = `Listo: «${g.move.name}» ${doseNum(g.to)}`; undo = () => { if (before) it.dose = before; else delete it.dose; };
+    } else { dis(); msg = k === 'ok' ? 'Anotado' : 'Sin cambios en el plan'; }
+    if (msg) { g.done = msg; g.undo = undo; }
+    store.save(); warmFrames();
+    const c = $('#pAdj'); if (c) c.outerHTML = this.adjHTML();
+    toast(msg ? (k === 'swap' || k === 'drop' || k === 'apply' ? 'Plan actualizado' : msg) : g.done, 1600);
+  },
+  adjUndoDo() {
+    const g = this.sugg; if (!g || !g.undo) return;
+    g.undo(); g.undo = null; g.done = 'Cambio deshecho'; store.save();
+    const c = $('#pAdj'); if (c) c.outerHTML = this.adjHTML();
+  },
+
   // ── final
   finish() {
     clearInterval(this.timer); this.stopFrames(); this.releaseWake();
     this.endAt = Date.now(); this.healthSent = false;
     this.result = this.summarize();
+    this.analysis = this.analyze(); this.sugg = this.suggest();
     sfx.done(); say('¡Entrenamiento completado! Muy bien.');
     this.renderDone();
   },
@@ -1423,11 +1535,11 @@ const P = {
     const mm = tops.length ? `<div class="p-mm rise d3" style="${mmDarkVars}"><div class="p-mm-fig">${muscleMapSVG(mload, { gender: store.profile(wpid).gender, size: 118, titles: false, style: false })}</div><div class="p-mm-tx"><small>Hoy trabajaste</small>${tops.map(t => `<b>${esc(t.name)}</b>`).join('')}</div></div>` : '';
     const kcals = this.duo ? pp.map(x => kcalCell(x, esc(x.name) + ' · kcal')).join('') : kcalCell(pp[0], `kcal${R.approx.length ? ' estimadas' : ''} <button class="p-info-btn" data-a="kcalInfo" aria-label="Cómo se estiman las calorías">${I.info}</button>`);
     el.innerHTML = `<div class="p-top"><span></span><div class="p-info"><b>${esc(this.plan.name)}</b></div><span></span></div>
-      <div class="p-center done"><div class="p-done-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="halo" cx="60" cy="60" r="56"/><circle class="disc" cx="60" cy="60" r="44"/><path class="tick" d="M41 62l14 14 25-29"/></svg></div>
+      <div class="p-center done ${this.sugg ? 'has-adj' : ''}"><div class="p-done-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="halo" cx="60" cy="60" r="56"/><circle class="disc" cx="60" cy="60" r="44"/><path class="tick" d="M41 62l14 14 25-29"/></svg></div>
         <h2 class="rise d1">Listo${who ? ', ' + esc(who) : ''}</h2><p class="sub rise d1">Entrenamiento completado</p>
         <div class="p-stats rise d2"><div><b>${clock(this.active)}</b><span>Duración</span></div>${kcals}</div>
         <p class="p-weekline rise d3">${week >= goal ? '¡Meta semanal cumplida!' : `Esta semana: ${week} de ${goal}`}${week >= goal && streakNow >= 2 ? ` · Semana ${streakNow} seguida` : ''}</p>
-        ${mm}<div id="pDoneExtra" class="rise d3">${doneExtras(sum)}</div></div>
+        ${this.adjHTML()}${mm}<div id="pDoneExtra" class="rise d3">${doneExtras(sum)}</div></div>
       <div class="p-ctl col rise d3">${set().healthShortcut && set().healthLog ? `<button class="btn tinted dark small p-health" data-a="pHealth">${I.heart}Guardar en Salud</button>` : ''}<button class="btn primary big cta" data-a="pSave">Terminar</button></div>`;
     // el mapa de «Hoy trabajaste» solo se queda si la pantalla de cierre sigue cabiendo sin desplazarse (si no, está en el detalle de la sesión)
     const c = el.querySelector('.p-center.done'), m = c && c.querySelector('.p-mm');
@@ -1441,7 +1553,7 @@ const P = {
   },
   record(partial) {
     const R = this.result || this.summarize();
-    S().history.push({ id: uid(), date: new Date(this.sessionStart).toISOString(), planId: this.plan.id, planName: this.plan.name, secs: Math.round(this.active), worked: this.worked, total: this.totalWork, sections: [...this.doneSections], blocks: this.doneSections.size, mood: this.mood, note: ($('#pNote') || {}).value || '', partial: !!partial, profiles: R.pids, kcal: R.kcal, ...(R.approx.length ? { kcalApprox: R.approx } : {}), moveSecs: R.moveSecs, ...(this.duo ? { people: people(this.plan).map(x => x.name) } : {}) });
+    S().history.push({ id: uid(), date: new Date(this.sessionStart).toISOString(), planId: this.plan.id, planName: this.plan.name, secs: Math.round(this.active), worked: this.worked, total: this.totalWork, sections: [...this.doneSections], blocks: this.doneSections.size, mood: this.mood, note: ($('#pNote') || {}).value || '', partial: !!partial, profiles: R.pids, kcal: R.kcal, ...(R.approx.length ? { kcalApprox: R.approx } : {}), moveSecs: R.moveSecs, ...(!partial && this.analysis && Object.keys(this.analysis.easy).length ? { easy: this.analysis.easy } : {}), ...(this.duo ? { people: people(this.plan).map(x => x.name) } : {}) });
     commitMilestones(R.pids, this.sessionStart, Math.round(this.active), R);
     store.save();
   },
