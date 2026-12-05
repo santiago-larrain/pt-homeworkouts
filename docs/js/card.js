@@ -1,4 +1,4 @@
-// Póster para compartir (v1.19, 2:3 desde v1.21): la foto de la sesión como héroe (recorte «cover» con sesgo hacia arriba) arriba (cuadrada, sin nada encima salvo la cabecera) y un panel liso abajo con
+// Póster para compartir (v1.19, 2:3 desde v1.21): la foto de la sesión como héroe (recorte «cover» con sesgo hacia arriba) arriba (cuadrada, sin nada encima salvo la cabecera) que se funde en diagonal con el panel de datos abajo con
 // el plan, ¡Lista!, cifras con íconos (duración real del entrenamiento, kcal, ejercicios, repeticiones), efecto (Fuerza/Cardio),
 // miniatura del mapa muscular con los 3 músculos principales, racha con la llama, hito y esfuerzo. 1080×1620 PNG (2:3) en un <canvas>.
 // Se regenera siempre desde los datos de la sesión (en IndexedDB solo está la foto). Nada sale del dispositivo.
@@ -72,19 +72,27 @@ export async function composeCard(photoBlob, d) {
   const g = c.getContext('2d'), accent = /^#[0-9a-f]{6}$/i.test(d.accent || '') ? d.accent : '#FF6E9C', W = CARD_W, H = CARD_H;
   g.fillStyle = '#17121D'; g.fillRect(0, 0, W, H);
   const PH = PHOTO_H;
-  g.save(); g.beginPath(); g.rect(0, 0, W, PH); g.clip();
+  const EXT = PH + 40;   // la foto se dibuja un poco bajo el borde para que el fundido diagonal no deje un corte
+  g.save(); g.beginPath(); g.rect(0, 0, W, EXT); g.clip();
   if (photoBlob) {
     const url = URL.createObjectURL(photoBlob);
     try {
-      const img = await loadImage(url), s = Math.max(W / img.naturalWidth, PH / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
-      g.drawImage(img, (W - w) / 2, (PH - h) * 0.12, w, h);   // sesgo hacia arriba: la cara suele quedar en el tercio superior
+      const img = await loadImage(url), s = Math.max(W / img.naturalWidth, EXT / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
+      g.drawImage(img, (W - w) / 2, (EXT - h) * 0.12, w, h);   // sesgo hacia arriba: la cara suele quedar en el tercio superior
     } finally { URL.revokeObjectURL(url); }
-  } else { const bg = g.createLinearGradient(0, 0, W, PH); bg.addColorStop(0, rgba(accent, 0.55)); bg.addColorStop(1, '#17121D'); g.fillStyle = bg; g.fillRect(0, 0, W, PH); }
+  } else { const bg = g.createLinearGradient(0, 0, W, PH); bg.addColorStop(0, rgba(accent, 0.55)); bg.addColorStop(1, '#17121D'); g.fillStyle = bg; g.fillRect(0, 0, W, EXT); }
   const top = g.createLinearGradient(0, 0, 0, 300); top.addColorStop(0, 'rgba(12,8,18,.55)'); top.addColorStop(1, 'rgba(12,8,18,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 300);
   g.restore();
-  // panel liso (recto, sin franja de acento) con una sombra apenas visible sobre la foto
-  const pg = g.createLinearGradient(0, PH, 0, H); pg.addColorStop(0, '#1E1727'); pg.addColorStop(1, '#130E1A'); g.fillStyle = pg; g.fillRect(0, PH, W, H - PH);
-  const sh = g.createLinearGradient(0, PH - 16, 0, PH); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = sh; g.fillRect(0, PH - 16, W, 16);
+  // panel con borde DIAGONAL: la foto se funde en el panel a lo largo de una diagonal suave (sin línea de acento).
+  // Borde: de (0, PH−170) a (W, PH+20); la banda de fundido mide FADE px por encima del borde, perpendicular a él.
+  const yL = PH - 170, yR = PH + 20, FADE = 300, PANEL = '#1E1727';
+  const len = Math.hypot(W, yR - yL), nx = (yR - yL) / len, ny = -W / len;   // normal hacia arriba
+  const cx = W / 2, cy = (yL + yR) / 2;
+  const fg = g.createLinearGradient(cx + nx * FADE, cy + ny * FADE, cx, cy);
+  fg.addColorStop(0, 'rgba(30,23,39,0)'); fg.addColorStop(0.35, 'rgba(30,23,39,.35)'); fg.addColorStop(0.7, 'rgba(30,23,39,.8)'); fg.addColorStop(0.92, PANEL); fg.addColorStop(1, PANEL);
+  g.save(); g.beginPath(); g.moveTo(0, yL - FADE - 60); g.lineTo(W, yR - FADE - 60); g.lineTo(W, yR + 8); g.lineTo(0, yL + 8); g.closePath(); g.fillStyle = fg; g.fill(); g.restore();   // +8 px bajo el borde: sin costura
+  const pg = g.createLinearGradient(0, yL, 0, H); pg.addColorStop(0, PANEL); pg.addColorStop(1, '#130E1A');
+  g.beginPath(); g.moveTo(0, yL); g.lineTo(W, yR); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fillStyle = pg; g.fill();
   g.textBaseline = 'alphabetic';
   const X = 64, CW = W - X * 2, white = '#fff', soft = 'rgba(255,255,255,.7)';
 
