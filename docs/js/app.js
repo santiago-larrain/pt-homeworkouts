@@ -10,7 +10,7 @@ import { sessionKcal, kcalText, activityKcal, ACTIVITIES, ACTIVITY_BY_ID, INTENS
 import { muscleLoad, muscleLoadFromMoves, topMuscles, mountMuscleMap, muscleMapSVG, muscleLegendHTML, injectMuscleMapCSS, mmDarkVars } from './musclemap.js';
 import { MUSCLES, GROUPS as MUSCLE_GROUPS, canonicalMuscles } from '../data/muscles.js';
 import { HEALTH, hasInstallURL, DAY_ORDER, DAY_LABEL, DAY_NAME, daysText, cleanReminder, shortcutURL, remindersPayload, importPayload, logPayload, parseHealth, healthFromSearch, buildICS, appStartURL } from './health.js';
-import { entriesOf, localISO, streakWeeks as streakWeeksOf, weekCounts, newMilestones, MILESTONES, MILESTONE_BY_ID } from './progress.js';
+import { baselineStreak, recentWeeks, entriesOf, localISO, streakWeeks as streakWeeksOf, weekCounts, newMilestones, MILESTONES, MILESTONE_BY_ID } from './progress.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -335,10 +335,10 @@ const VIEWS = {
       <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}<button class="act-btn" data-a="actAdd" data-id="${s.activeProfile}">${I.plus}Registrar actividad</button></div>`;
     const st = store.starred(), others = st.filter(pl => !p || pl.id !== p.id), arch = s.plans.filter(pl => !pl.starred && (!p || pl.id !== p.id));
     if (others.length) html += group(others.map(planRow), { header: 'Tus planes destacados' });
-    if (arch.length) html += `<div class="group archive"><button class="row archive-head" data-a="toggleArchive" aria-expanded="${!!ui.archiveOpen}"><span class="rt"><span class="rtt">Archivo</span><span class="rts">${arch.length} ${arch.length === 1 ? 'plan' : 'planes'} sin destacar</span></span><span class="chev ${ui.archiveOpen ? 'open' : ''}">${I.chevR}</span></button>${ui.archiveOpen ? arch.map(planRow).join('') : ''}</div>`;
+    if (arch.length) html += `<div class="group archive"><button class="row archive-head" data-a="toggleArchive" aria-expanded="${!!ui.archiveOpen}"><span class="rt"><span class="rtt">Archivado</span><span class="rts">${arch.length} ${arch.length === 1 ? 'plan' : 'planes'} sin destacar</span></span><span class="chev ${ui.archiveOpen ? 'open' : ''}">${I.chevR}</span></button>${ui.archiveOpen ? arch.map(planRow).join('') : ''}</div>`;
     html += group([row({ icon: `<span class="ri-plus">${I.plus}</span>`, title: '<span class="accent">Crear plan nuevo</span>', a: 'newPlan' })], { header: others.length || arch.length ? '' : 'Tus planes' });
     const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
-    return { title: `Hola, ${store.active.name || ''}`.trim(), kicker: cap(dateStr), large: true, html };
+    return { title: `Hola, ${store.active.name || ''}`.trim(), kicker: cap(dateStr), large: true, html, right: streakChip(s.activeProfile) };
   },
 
   plan(t) {
@@ -721,6 +721,22 @@ function streakLine(pid) {
   const cur = (weekCounts(profEntries(pid)).get(weekStart(today()).getTime()) || 0) >= goalOf(pid);
   return `<p class="wk-streak">${I.sparkle}${cur ? `Semana ${n} seguida` : `${n} semanas seguidas`}</p>`;
 }
+// Racha base («Rachas»): semanas seguidas con al menos una sesión o actividad, aunque la meta sea mayor
+function streakChip(pid) {
+  const b = baselineStreak(profEntries(pid));
+  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Rachas: ${b.n} ${b.n === 1 ? 'semana seguida' : 'semanas seguidas'}">${b.curDone ? I.flame : I.flameLine}<b>${b.n}</b></button>`;
+}
+function streakSheetHTML(pid) {
+  const ents = profEntries(pid), b = baselineStreak(ents), wk = recentWeeks(ents, 8), goal = goalOf(pid);
+  const lbl = t => new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+  const msg = b.n === 0 ? 'Con un entrenamiento o actividad esta semana empieza tu racha.' : b.curDone ? '¡Esta semana ya suma!' : 'Un entrenamiento o actividad esta semana la mantiene.';
+  return `<div class="sheet-head"><span></span><h2>Rachas</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body streak-sheet">
+    <div class="streak-big ${b.curDone ? 'done' : ''}">${b.curDone ? I.flame : I.flameLine}<b>${b.n}</b><span>${b.n === 1 ? 'semana seguida' : 'semanas seguidas'}</span></div>
+    <p class="streak-msg">${msg}</p>
+    <p class="gf center">Cuenta las semanas con al menos un entrenamiento o actividad. Tu meta es ${goal} por semana; la racha solo pide 1.</p>
+    <div class="streak-dots" role="img" aria-label="Últimas 8 semanas: ${wk.filter(w => w.on).length} con actividad">${wk.map(w => `<span class="sd ${w.on ? 'on' : ''}"><i></i><em>${lbl(w.start)}</em></span>`).join('')}</div>
+    <p class="streak-best">Mejor racha: <b>${b.best}</b> ${b.best === 1 ? 'semana' : 'semanas'}</p></div>`;
+}
 const goalOf = pid => Math.min(7, Math.max(1, store.profile(pid).weeklyGoal || set().weeklyGoal || 3));
 
 function calendarHTML(entries) {
@@ -881,7 +897,8 @@ const A = {
   showPos: el => { stopAnim(); ui.moveShow[el.dataset.id] = +el.dataset.v; render(); },
   animMove: el => { const id = el.dataset.id; if (anim && anim.id === id) { stopAnim(); } else { stopAnim(); anim = { id }; } render(); },
   goalStep: el => { const pr = store.active; pr.weeklyGoal = clamp(goalOf(pr.id) + +el.dataset.d, 1, 7); store.save(); render(); },
-  toggleStar: el => { const pl = store.plan(el.dataset.id); if (!pl) return; store.setStar(pl.id, !pl.starred); render(); toast(pl.starred ? `«${pl.name}» destacado` : `«${pl.name}» al Archivo`); },
+  toggleStar: el => { const pl = store.plan(el.dataset.id); if (!pl) return; store.setStar(pl.id, !pl.starred); render(); toast(pl.starred ? `«${pl.name}» destacado` : `«${pl.name}» archivado`); },
+  streakOpen: () => openSheet(streakSheetHTML(S().activeProfile)),
   toggleArchive: () => { ui.archiveOpen = !ui.archiveOpen; render(); },
   actAdd: el => { ui.act = { id: null, pid: el.dataset.id || S().activeProfile, type: 'bici', date: todayISO(), mins: '', km: '', intensity: 'moderada' }; openSheet(actSheetHTML(), { cls: 'tall' }); },
   actEdit: el => {
@@ -946,7 +963,7 @@ const A = {
   planMenu: el => {
     const p = store.plan(el.dataset.id), s = S();
     const acts = [];
-    acts.push({ label: p.starred ? 'Quitar de destacados (★)' : 'Destacar (★)', fn: () => { store.setStar(p.id, !p.starred); render(); toast(p.starred ? 'Plan destacado' : 'Plan en el Archivo'); } });
+    acts.push({ label: p.starred ? 'Archivar (quitar de destacados)' : 'Destacar (★)', fn: () => { store.setStar(p.id, !p.starred); render(); toast(p.starred ? 'Plan destacado' : 'Plan archivado'); } });
     if (isDuo(p)) acts.push({ label: 'Participantes', fn: () => openSheet(peopleSheetHTML(p.id), { onClose: render }) });
     acts.push({ label: 'Duplicar', fn: () => { const c = clone(p); c.id = uid(); c.name = p.name + ' (copia)'; c.builtin = false; c.starred = true; s.plans.push(c); store.save(); push('plan', { id: c.id }); toast('Plan duplicado'); } });
     if (!isDuo(p)) acts.push({ label: 'Crear versión en pareja', fn: () => { const c = toDuo(p); s.plans.push(c); store.save(); push('plan', { id: c.id }); toast('Plan en pareja creado'); } });

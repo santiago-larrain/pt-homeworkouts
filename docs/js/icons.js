@@ -26,6 +26,7 @@ export const I = {
   more: s('<circle cx="5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="19" cy="12" r="1.9" fill="currentColor"/>'),
   share: s(`<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7.5h14V12" ${st}/>`),
   flame: s('<path d="M12 21.5c-4 0-6.6-2.8-6.6-6.3 0-3.4 2.4-5.3 3.7-8.5 1.6 1.4 2.2 3.1 2.2 4.5 1.2-.8 2-2.5 2-4.5 2.9 2.2 5.3 5.3 5.3 8.6 0 3.4-2.6 6.2-6.6 6.2z" fill="currentColor"/>'),
+  flameLine: s(`<path d="M12 21.5c-4 0-6.6-2.8-6.6-6.3 0-3.4 2.4-5.3 3.7-8.5 1.6 1.4 2.2 3.1 2.2 4.5 1.2-.8 2-2.5 2-4.5 2.9 2.2 5.3 5.3 5.3 8.6 0 3.4-2.6 6.2-6.6 6.2z" ${st}/>`),
   wind: s(`<path d="M3 8h10.5a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 18h7" ${st}/>`),
   inhale: s(`<path d="M12 20V5M6 11l6-6 6 6" ${st.replace('width="2"', 'width="2.6"')}/>`),
   exhale: s(`<path d="M12 4v15M6 13l6 6 6-6" ${st.replace('width="2"', 'width="2.6"')}/>`),

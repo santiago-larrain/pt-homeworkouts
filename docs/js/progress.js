@@ -31,6 +31,22 @@ export function bestStreak(entries, goal) {
   return best;
 }
 
+// Racha base: semanas seguidas con al menos 1 sesión (completa o parcial, igual que la meta semanal) o actividad.
+// La semana en curso suma si ya tiene una; si aún no, no rompe la racha (se cuenta desde la anterior). `best` = mejor racha histórica.
+export function baselineStreak(entries, now = new Date()) {
+  const wc = weekCounts(entries), has = k => (wc.get(k) || 0) >= 1;
+  const cur = weekKey(now), curDone = has(cur);
+  let w = curDone ? cur : prevWeek(cur), n = 0;
+  while (has(w)) { n++; w = prevWeek(w); }
+  return { n, curDone, best: Math.max(n, bestStreak(entries, 1)) };
+}
+// Últimas `k` semanas (la más antigua primero) con si tuvieron actividad.
+export function recentWeeks(entries, k = 8, now = new Date()) {
+  const wc = weekCounts(entries), out = []; let w = weekKey(now);
+  for (let i = 0; i < k; i++) { out.unshift({ start: w, on: (wc.get(w) || 0) >= 1 }); w = prevWeek(w); }
+  return out;
+}
+
 export function statsOf(all, pid, goal) {
   const entries = all.filter(e => !e.partial || (e.secs || 0) >= 180); // una salida casi inmediata no cuenta para los hitos
   const moves = new Set();
