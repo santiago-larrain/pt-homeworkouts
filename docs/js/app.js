@@ -21,7 +21,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.18';
+const APP_VERSION = '1.19';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -737,18 +737,18 @@ function streakLine(pid) {
 const FLAME_D = 'M12 1C13.2 4.4 16.4 6.2 17.8 9.6C18.4 8.4 18.4 7 18 5.6C20.4 8 21 11.6 21 14.4C21 19 17 22.8 12 22.8C7 22.8 3 19 3 14.4C3 11.4 4.6 9 6.6 7.2C6.6 9 7.2 10.2 8.2 11C8 7.4 9.6 3.8 12 1Z';
 function streakChip(pid) {
   const b = baselineStreak(profEntries(pid)), n = b.n, big = String(n).length >= 2;
-  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Rachas: ${n} ${n === 1 ? 'semana seguida' : 'semanas seguidas'}"><svg viewBox="2.6 0.4 18.8 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12" y="16" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
+  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Racha: ${n}"><svg viewBox="2.6 0.4 18.8 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12" y="16" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
 }
 function streakSheetHTML(pid) {
   const ents = profEntries(pid), b = baselineStreak(ents), wk = recentWeeks(ents, 8), goal = goalOf(pid);
   const lbl = t => new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short' });
-  const msg = b.n === 0 ? 'Con un entrenamiento o actividad esta semana empieza tu racha.' : b.curDone ? '¡Esta semana ya suma!' : 'Un entrenamiento o actividad esta semana la mantiene.';
+  const msg = b.n === 0 ? 'Con un entrenamiento o actividad hoy empieza tu racha.' : b.curDone ? '¡Esta semana ya suma!' : 'Un entrenamiento o actividad esta semana la mantiene.';
   return `<div class="sheet-head"><span></span><h2>Rachas</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body streak-sheet">
-    <div class="streak-big ${b.curDone ? 'done' : ''}">${b.curDone ? I.flame : I.flameLine}<b>${b.n}</b><span>${b.n === 1 ? 'semana seguida' : 'semanas seguidas'}</span></div>
+    <div class="streak-big ${b.curDone ? 'done' : ''}">${b.curDone ? I.flame : I.flameLine}<b>${b.n}</b><span>Racha${b.weeks > 1 ? ` · ${b.weeks} semanas seguidas` : ''}</span></div>
     <p class="streak-msg">${msg}</p>
-    <p class="gf center">Cuenta las semanas con al menos un entrenamiento o actividad. Tu meta es ${goal} por semana; la racha solo pide 1.</p>
+    <p class="gf center">La racha se mantiene con al menos 1 día de ejercicio por semana (lunes a domingo) y suma +1 por cada día que entrenas. Tu meta es ${goal} por semana; la racha solo pide 1.</p>
     <div class="streak-dots" role="img" aria-label="Últimas 8 semanas: ${wk.filter(w => w.on).length} con actividad">${wk.map(w => `<span class="sd ${w.on ? 'on' : ''}"><i></i><em>${lbl(w.start)}</em></span>`).join('')}</div>
-    <p class="streak-best">Mejor racha: <b>${b.best}</b> ${b.best === 1 ? 'semana' : 'semanas'}</p></div>`;
+    <p class="streak-best">Mejor racha: <b>${b.best}</b> ${b.best === 1 ? 'día' : 'días'}</p></div>`;
 }
 const goalOf = pid => Math.min(7, Math.max(1, store.profile(pid).weeklyGoal || set().weeklyGoal || 3));
 
@@ -825,10 +825,19 @@ function teWeekHTML(pr) {
 const accentHex = () => getComputedStyle(document.documentElement).getPropertyValue('--p-accent').trim() || '#FF6E9C';
 const effPid = h => { const pids = (h.profiles && h.profiles.length ? h.profiles : [firstPid()]); return pids.includes(histPid()) ? histPid() : pids[0]; };
 const effBars = e => e ? `Fuerza ${fmt1(e.str)} · Cardio ${fmt1(e.aer)}` : '';
+// datos del póster a partir de una sesión (guardada, o el resultado del reproductor): duración = secs de la sesión (tiempo activo, sin pausas)
+function posterData(pid, o) {
+  const ms = o.moveSecs || {}, load = muscleLoadFromMoves(Object.entries(ms).map(([id, secs]) => ({ move: id, secs })), MOVE_BY_ID);
+  const reps = Object.values(o.reps || {}).reduce((a, n) => a + n.reduce((x, y) => x + y, 0), 0);
+  return { planName: o.planName || 'Entrenamiento', date: o.date, secs: o.secs || 0, partial: !!o.partial, kcal: o.kcal, effect: o.effect, streak: o.streak, effort: o.effort || null,
+    gender: store.profile(pid).gender, exercises: Object.keys(ms).length, reps, load: topMuscles(load, 1).length ? load : null, milestone: o.milestone || null, accent: accentHex(), appName: 'Entrena' };
+}
 function cardInfoOf(h) {
-  const pid = effPid(h), at = new Date(h.date), goal = goalOf(pid);
-  const upto = profEntries(pid).filter(x => new Date(x.date) <= at);
-  return { planName: h.planName || 'Entrenamiento', date: h.date, secs: h.secs || 0, kcal: h.kcal ? h.kcal[pid] : null, effect: entryEffect(h, pid, moveLookup), streak: streakWeeksOf(upto, goal, at), accent: accentHex(), appName: 'Entrena' };
+  const pid = effPid(h), at = new Date(h.date), goal = goalOf(pid), day = localISO(h.date);
+  const upto = profEntries(pid).filter(x => new Date(x.date) <= at), have = store.profile(pid).milestones || {};
+  const mid = MILESTONES.filter(m => have[m.id] === day).map(m => m.id).pop();
+  return posterData(pid, { planName: h.planName, date: h.date, secs: h.secs, partial: h.partial, kcal: h.kcal ? h.kcal[pid] : null, effect: entryEffect(h, pid, moveLookup), streak: baselineStreak(upto, at).n,
+    effort: h.effort, moveSecs: h.moveSecs && h.moveSecs[pid], reps: h.reps && h.reps[pid], milestone: mid ? MILESTONE_BY_ID[mid].name : null });
 }
 const dayRowHTML = (x, pr) => {
   const kc = kcalText(x.kcal && x.kcal[pr.id]);
@@ -1665,8 +1674,9 @@ const P = {
     return null;
   },
   cardInfo() {
-    const R = this.result || this.summarize();
-    return { planName: this.plan.name, date: new Date(this.sessionStart).toISOString(), secs: Math.round(this.active), kcal: R.kcal[this.wpid], effect: this.effectNow(), streak: this.streakNow, accent: accentHex(), appName: 'Entrena' };
+    const R = this.result || this.summarize(), pid = this.wpid, ms = this.msNow ? MILESTONE_BY_ID[this.msNow] : null;
+    return posterData(pid, { planName: this.plan.name, date: new Date(this.sessionStart).toISOString(), secs: Math.round(this.active), kcal: R.kcal[pid], effect: this.effectNow(), streak: baselineStreak([...profEntries(pid), { date: new Date(this.sessionStart).toISOString() }], new Date(this.sessionStart)).n,
+      effort: this.effort, moveSecs: R.moveSecs && R.moveSecs[pid], reps: R.reps && R.reps[pid], milestone: ms ? ms.name : null });
   },
   paintPhoto() { const b = $('#pPhotoBtn span'); if (b) b.textContent = this.photo ? 'Ver foto' : 'Foto'; },
   // barras del efecto del entrenamiento (Fuerza / Cardio, 0–5) para la pantalla final
@@ -1778,7 +1788,7 @@ const P = {
     const wpid = R.pids.includes(S().activeProfile) ? S().activeProfile : R.pids[0], goal = goalOf(wpid), week = weekSessions(wpid).length + 1;
     const ms = newMilestoneFor(wpid, R, this.sessionStart, Math.round(this.active));
     const streakNow = streakWeeksOf([...profEntries(wpid), { date: new Date(this.sessionStart).toISOString() }], goal);
-    sum.milestone = ms; this.wpid = wpid; this.streakNow = streakNow;
+    sum.milestone = ms; this.msNow = ms; this.wpid = wpid; this.streakNow = streakNow;
     const kcalCell = (x, label) => `<div><b>${kcalText(R.kcal[x.profile]) ? `≈ ${R.kcal[x.profile]}` : '—'}</b><span>${label}</span></div>`;
     // «Hoy trabajaste»: mapa diminuto de la sesión (solo si hay datos); el reproductor es siempre oscuro
     const mload = muscleLoadFromMoves(Object.entries((R.moveSecs && R.moveSecs[wpid]) || {}).map(([id, secs]) => ({ move: id, secs })), MOVE_BY_ID);
