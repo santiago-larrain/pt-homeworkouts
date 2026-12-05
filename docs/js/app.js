@@ -58,7 +58,7 @@ function render(mode) {
   const left = depth > 1 ? `<button class="navbtn back" data-a="back">${I.chevL}<span>${esc(view.backLabel || 'Atrás')}</span></button>` : '';
   scr.innerHTML = `<section class="screen ${mode ? 'anim-' + mode : ''}" data-view="${t.v}">
     <div class="navbar ${view.large ? 'is-large' : ''}"><div class="nb-left">${left}</div><div class="nb-title">${esc(view.title || '')}</div><div class="nb-right">${view.right || ''}</div></div>
-    <div class="content">${view.large ? `<header class="large-title">${view.kicker ? `<p class="kicker">${view.kicker}</p>` : ''}<h1>${esc(view.title)}</h1></header>` : ''}${view.html}</div></section>`;
+    <div class="content">${view.large ? `<header class="large-title ${view.titleRight ? 'has-r' : ''}"><div class="lt-text">${view.kicker ? `<p class="kicker">${view.kicker}</p>` : ''}<h1>${esc(view.title)}</h1></div>${view.titleRight || ''}</header>` : ''}${view.html}</div></section>`;
   const el = scr.firstElementChild;
   el.scrollTop = prevScroll;
   el.addEventListener('scroll', () => el.classList.toggle('scrolled', el.scrollTop > (view.large ? 44 : 4)), { passive: true });
@@ -338,7 +338,7 @@ const VIEWS = {
     if (arch.length) html += `<div class="group archive"><button class="row archive-head" data-a="toggleArchive" aria-expanded="${!!ui.archiveOpen}"><span class="rt"><span class="rtt">Archivado</span><span class="rts">${arch.length} ${arch.length === 1 ? 'plan' : 'planes'} sin destacar</span></span><span class="chev ${ui.archiveOpen ? 'open' : ''}">${I.chevR}</span></button>${ui.archiveOpen ? arch.map(planRow).join('') : ''}</div>`;
     html += group([row({ icon: `<span class="ri-plus">${I.plus}</span>`, title: '<span class="accent">Crear plan nuevo</span>', a: 'newPlan' })], { header: others.length || arch.length ? '' : 'Tus planes' });
     const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
-    return { title: `Hola, ${store.active.name || ''}`.trim(), kicker: cap(dateStr), large: true, html, right: streakChip(s.activeProfile) };
+    return { title: `Hola, ${store.active.name || ''}`.trim(), kicker: cap(dateStr), large: true, html, titleRight: streakChip(s.activeProfile) };
   },
 
   plan(t) {
@@ -722,9 +722,11 @@ function streakLine(pid) {
   return `<p class="wk-streak">${I.sparkle}${cur ? `Semana ${n} seguida` : `${n} semanas seguidas`}</p>`;
 }
 // Racha base («Rachas»): semanas seguidas con al menos una sesión o actividad, aunque la meta sea mayor
+// Llama grande con el número DENTRO (sin el hueco interior del ícono: el número ocupa el cuerpo). Llena = semana cumplida.
+const FLAME_D = 'M13 1.4C13.4 5 19 8 19.5 14.2 19.9 18.8 16.5 22.6 12 22.6S4.4 19.4 4.6 14.8C4.7 12 6 9.4 7.2 7c.2 1.9 1 3.2 2.3 3.9C9.2 6.800 10.6 3.400 13 1.4z';
 function streakChip(pid) {
-  const b = baselineStreak(profEntries(pid));
-  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Rachas: ${b.n} ${b.n === 1 ? 'semana seguida' : 'semanas seguidas'}">${b.curDone ? I.flame : I.flameLine}<b>${b.n}</b></button>`;
+  const b = baselineStreak(profEntries(pid)), n = b.n, big = String(n).length >= 2;
+  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Rachas: ${n} ${n === 1 ? 'semana seguida' : 'semanas seguidas'}"><svg viewBox="3 0.4 18 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12.1" y="15.6" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
 }
 function streakSheetHTML(pid) {
   const ents = profEntries(pid), b = baselineStreak(ents), wk = recentWeeks(ents, 8), goal = goalOf(pid);
