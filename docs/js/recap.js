@@ -96,7 +96,7 @@ export function drawRecap(r, { name = '', accent = '#E0457B' } = {}) {
   }
   // racha
   if (r.currentStreak >= 1) {
-    const label = `${r.currentStreak} ${r.currentStreak === 1 ? 'día' : 'días'} de racha`;
+    const label = 'Racha';
     ctx.font = `700 40px ${FONT}`; const tw = ctx.measureText(label).width, fw = 66, total = fw + 20 + tw, x0 = (W - total) / 2;
     flame(ctx, x0 + fw / 2, y + 6, 86, light, null);
     const n = String(r.currentStreak); ctx.fillStyle = mix(accent, '#000', 0.55); ctx.textAlign = 'center'; ctx.font = `800 ${n.length > 1 ? 30 : 40}px ${FONT}`; ctx.fillText(n, x0 + fw / 2 + 2, y + 24);
