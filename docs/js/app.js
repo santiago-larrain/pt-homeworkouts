@@ -16,7 +16,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.16';
+const APP_VERSION = '1.17';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
 const BADGE = ['A', '1', '2', '3', '4', '5', '6', '7', '8'];
