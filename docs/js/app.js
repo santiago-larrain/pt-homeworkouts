@@ -21,7 +21,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.24';
+const APP_VERSION = '1.25';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -1419,6 +1419,8 @@ const P = {
   },
   update() {
     const now = Date.now();
+    // al llegar a «Listo» el tiempo se congela: abrir la cámara o volver a la app no suma minutos
+    if (this.step && this.step.type === 'done') { this.lastTick = now; return; }
     const dt = this.paused ? 0 : (now - this.lastTick) / 1000;
     this.active += dt;
     this.lastTick = now;
