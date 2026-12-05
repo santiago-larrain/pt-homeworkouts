@@ -585,4 +585,14 @@ export const MOVES2 = [
     positions: [{ label: "Centro", breath: "in", verb: "vuelve al centro" }, { label: "Gira", breath: "ex", verb: "baja la cadera de lado" }],
     dose: {"type": "reps", "min": 10, "max": 16, "alternating": true}, imageStatus: 'final',
   },
+  {
+    id: "hip-thrust", name: "Hip thrust en silla", category: "piernas", equipment: ["silla", "mancuernas"],
+    alias: "Hip thrust",
+    group: "gluteos", sided: false, mirror: false, met: 5.0, level: 2,
+    focus: ["Glúteo mayor"], support: ["Isquiotibiales", "Glúteo medio", "Aductores", "Cuádriceps"],
+    cue: "Empuja con los talones, mentón al pecho",
+    tips: ["Arriba, pausa 1 s apretando los glúteos: hombros, cadera y rodillas en una línea horizontal.", "No arquees la zona lumbar: costillas abajo y mentón al pecho.", "Sin mancuerna es más fácil; para exigir más, hazlo con una sola pierna."],
+    positions: [{ label: "Abajo", breath: "in", verb: "baja la cadera" }, { label: "Arriba", breath: "ex", verb: "sube y aprieta" }],
+    dose: {"type": "reps", "min": 12, "max": 15}, imageStatus: 'final',
+  },
 ];

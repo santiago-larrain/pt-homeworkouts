@@ -3400,5 +3400,65 @@
       ],
       "prompt_f": "(v1.15: tira de 4 fotogramas, cámara en la cabeza; ver project/prompts/PROMPTS_v5_wonder_strips.md)"
     }
+  },
+  {
+    "id": "hip-thrust",
+    "name": "Hip thrust en silla",
+    "alias": "Hip thrust",
+    "category": "piernas",
+    "group": "gluteos",
+    "equipment": [
+      "silla",
+      "mancuernas"
+    ],
+    "focus": [
+      "Glúteo mayor"
+    ],
+    "support": [
+      "Isquiotibiales",
+      "Glúteo medio",
+      "Aductores",
+      "Cuádriceps"
+    ],
+    "cue": "Empuja con los talones, mentón al pecho",
+    "setup": "Silla firme o sofá contra la pared; borde a la altura de las escápulas",
+    "tips": [
+      "Arriba, pausa 1 s apretando los glúteos: hombros, cadera y rodillas en una línea horizontal.",
+      "No arquees la zona lumbar: costillas abajo y mentón al pecho.",
+      "Sin mancuerna es más fácil; para exigir más, hazlo con una sola pierna."
+    ],
+    "positions": [
+      {
+        "label": "Abajo",
+        "breath": "in",
+        "verb": "baja la cadera"
+      },
+      {
+        "label": "Arriba",
+        "breath": "ex",
+        "verb": "sube y aprieta"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 12,
+      "max": 15
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 5.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, head toward the LEFT, shoulder blades on a chair edge",
+      "ground": "mat",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        0,
+        3
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background; a long lavender yoga mat runs along the bottom across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, her HEAD toward the LEFT and her feet toward the RIGHT. Props, identical in every frame: a sturdy light-grey sofa-edge/chair seat (a plain rectangular block, seat top about 40 cm high) drawn at the LEFT of each figure, its edge exactly under her shoulder blades, same size and same place in all four frames; one lilac dumbbell held across her hip crease with both hands, same size in every frame. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Movement, hip thrust on a chair in 4 stages: 1) hips low, buttocks a few cm above the mat, upper back (shoulder blades) resting on the chair edge, knees bent about 70 degrees, feet flat on the mat hip-width apart, torso sloping down from the chair to the hips, dumbbell on the hips; 2) hips rise a quarter of the way, torso and thighs slope slightly downward toward the hips; 3) hips rise three quarters of the way, almost horizontal; 4) top: hips fully lifted so the torso and thighs form one straight HORIZONTAL line from shoulders to knees, shins vertical, knees about 90 degrees, chin tucked, ribs down, glutes squeezed, dumbbell on the hips. What does NOT move: the chair, the shoulders on the chair edge, the head and the feet stay in the same place in every frame; only the hips rise. Both legs visible. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: gluteus maximus on the buttocks; helpers in YELLOW: hamstrings on the back of the thighs and gluteus medius. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
   }
 ]
