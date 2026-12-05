@@ -766,3 +766,66 @@ input[type="time"].inline { width: auto; min-width: 9.5em; text-align: right; }
 .sp-ext .i { width: 16px; height: 16px; }
 .danger-btn { color: var(--danger); }
 .sheet-body .gf.err { color: var(--danger); }
+
+/* ── v1.18: repeticiones reales, efecto del entrenamiento, esfuerzo, foto y tarjeta */
+[hidden] { display: none !important; }
+/* tira de repeticiones: discreta, sobre los controles; ✓ grande y relleno (opción neutra), ±1/±2 pequeños y callados */
+.p-rstrip { position: absolute; left: 50%; bottom: calc(var(--safe-b) + 128px); transform: translateX(-50%); z-index: 3; width: min(330px, calc(100% - 32px)); padding: 8px 10px 10px; border-radius: 22px; background: rgba(20, 14, 22, .78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 6px 22px rgba(0, 0, 0, .35); overflow: hidden; animation: repsIn 220ms var(--ease-out) both; }
+.p-rstrip small { display: block; text-align: center; margin: 0 0 6px; font-size: var(--fs-xs); color: rgba(255, 255, 255, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-rstrip > div { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.p-rstrip button { min-width: 44px; min-height: 40px; border-radius: 20px; font: var(--fw-semi) var(--fs-md) var(--round); color: rgba(255, 255, 255, .78); background: rgba(255, 255, 255, .08); }
+.p-rstrip button:active { background: rgba(255, 255, 255, .2); }
+.p-rstrip button.ok { flex: 1; min-height: 52px; max-width: 120px; border-radius: 26px; background: var(--accent); color: var(--on-accent); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); font-weight: var(--fw-bold); }
+.p-rstrip button.ok .i { width: 22px; height: 22px; } .p-rstrip button.ok b { font-variant-numeric: tabular-nums; }
+.p-rstrip i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: rgba(255, 255, 255, .5); transform-origin: left; animation: repsBar linear forwards; }
+@keyframes repsIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes repsBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .p-rstrip { animation: none; } .p-rstrip i { animation: none; display: none; } }
+/* pantalla final: efecto del entrenamiento (barras), esfuerzo percibido y foto */
+.p-te { width: min(330px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 5px; }
+.p-te > div { display: grid; grid-template-columns: 50px minmax(60px, 1fr) 128px; align-items: center; gap: 8px; text-align: left; }
+.p-te span { font-size: var(--fs-sm); color: rgba(255, 255, 255, .72); font-weight: var(--fw-semi); }
+.p-te i { display: block; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.p-te i b { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width .5s var(--ease-out); }
+.p-te em { font-style: normal; font-size: var(--fs-xs); color: rgba(255, 255, 255, .62); white-space: nowrap; } .p-te em b { font: var(--fw-bold) var(--fs-sm) var(--round); color: #fff; margin-right: 2px; }
+.p-eff { display: flex; align-items: center; justify-content: center; gap: 10px; color: rgba(255, 255, 255, .6); font-size: var(--fs-sm); }
+.p-eff > div { display: flex; gap: 0; }
+.p-eff > div button { width: 44px; height: 44px; font-size: 22px; line-height: 1; border-radius: 50%; filter: grayscale(.55); opacity: .8; transition: transform var(--dur-fast), opacity var(--dur-fast); }
+.p-eff > div button:active { transform: scale(1.18); opacity: 1; filter: none; }
+.p-eff.ok { min-height: 36px; margin: 0 auto; padding: 0 12px; border-radius: 18px; gap: 6px; color: var(--p-accent); background: rgba(255, 255, 255, .05); }
+.p-eff.ok .i { width: 14px; height: 14px; }
+.p-minibtns { display: flex; gap: var(--s2); justify-content: center; }
+.p-minibtns:not(:has(button:not([hidden]))) { display: none; }
+.p-minibtns .btn { margin-top: 0; }
+.p-minibtns .btn .i { width: 16px; height: 16px; margin-right: 6px; }
+#pAdjBox { display: contents; }
+/* hoja de la tarjeta, día del calendario y foto en el detalle */
+.card-prev img { display: block; margin: 0 auto; width: min(100%, 300px); height: auto; aspect-ratio: 4 / 5; border-radius: var(--r-lg); box-shadow: var(--sh-2); background: var(--fill); }
+.card-btns { display: flex; gap: var(--s2); } .card-btns .btn { flex: 1; margin-top: 0; } .card-btns .btn .i { width: 18px; height: 18px; margin-right: 6px; }
+.gf.center { text-align: center; }
+.cardsheet .btn.danger.small { width: 100%; background: transparent; color: var(--danger); }
+button.cd { border: 0; padding: 0; position: relative; cursor: pointer; }
+.cd.shot::after { content: ""; position: absolute; right: 2px; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px var(--accent-ink); }
+.dayrow { padding: 0 var(--s1) 0 0; gap: 0; }
+.dayrow .plrow-main.nopad { padding-left: var(--s4); }
+.day-thumb { flex: none; width: 64px; height: 72px; margin: 6px 0 6px var(--s3); border-radius: 12px; overflow: hidden; background: var(--fill); position: relative; }
+.day-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; } .day-thumb.gone { opacity: .35; }
+.dayrow .plrow-main { padding-left: var(--s3); }
+.chev { color: var(--label3); display: flex; margin-right: var(--s2); } .chev .i { width: 16px; height: 16px; }
+.sess-photo { display: block; margin: 0 auto; width: 120px; height: 150px; border-radius: var(--r-lg); overflow: hidden; background: var(--fill); box-shadow: var(--sh-1); } .sess-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.te-card { gap: 8px; }
+.te-row { display: grid; grid-template-columns: 54px 1fr 118px; gap: 10px; align-items: center; width: 100%; }
+.te-row span { font-size: var(--fs-md); color: var(--label2); } .te-row i { display: block; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; } .te-row i b { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.te-row em { font-style: normal; font-size: var(--fs-sm); color: var(--label2); white-space: nowrap; } .te-row em b { color: var(--label); font-family: var(--round); }
+.te-week { display: flex; align-items: center; gap: var(--s3); padding: 8px var(--s2) 8px var(--s4); margin: var(--s3) 0 0; border-radius: var(--r-lg); background: var(--accent-soft); font-size: var(--fs-md); }
+.te-wk-t { flex: 1; font-weight: var(--fw-semi); color: var(--accent-ink); } .te-wk-v b { font: var(--fw-bold) var(--fs-md) var(--round); }
+.te-info { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: var(--label3); } .te-info .i { width: 17px; height: 17px; }
+
+.p-center.done.tight { gap: 6px; }
+.p-center.done.tight .sub { display: none; }
+.p-center.done.tight .p-done-ring { width: 52px; height: 52px; }
+.p-center.done.tight h2 { font-size: var(--fs-xl); }
+.p-center.done.tight .p-stats { margin-top: 0; padding: 8px 0; } .p-center.done.tight .p-stats b { font-size: var(--fs-lg); }
+.p-center.done.tight .p-weekline { margin: 0; }
+.p-center.done.tight .p-adj { padding: 8px 12px; margin-top: 0; } .p-center.done.tight .p-adj p { margin-bottom: 6px; }
+.p-center.done.tight .p-ms { margin-top: 0; }
