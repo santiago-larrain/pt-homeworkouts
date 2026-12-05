@@ -27,6 +27,10 @@ fuerza + 1 día de bicicleta. Tiene mancuernas de 3 kg, banda larga de brazos y 
 - Tono de la app: neutro y positivo; nombres de planes "espaciales" para no poner etiquetas sobre el cuerpo.
 
 ## Nombres (todos los planes) y estrellas
+> v1.20: la inicial indica el foco: **A** abdomen, **B** brazos, **P** piernas/glúteos, **C** cuerpo completo, **M** movilidad
+> (idea de Anita). Orión y Vía Láctea se mantienen. Andrómeda ↔ Polaris se intercambian; Lyra → Bellatrix; lunas: Fobos → Mimas,
+> Luna → Miranda, Deimos → Pandora, Europa → Ariel, Ío → Bianca, Titán → Calisto. Los ids no cambian (`andromeda` = plan Polaris).
+
 | id (no cambia) | Nombre nuevo | Subtítulo | ★ por defecto |
 |---|---|---|---|
 | `dynamic-reset-3x3` | Orión | Dynamic Reset 3×3 · postura y hombro | ★ |

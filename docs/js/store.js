@@ -4,7 +4,7 @@ import { entriesOf, replayMilestones } from './progress.js';
 import { cleanReminder } from './health.js';
 
 const KEY = 'ptw.state.v1';   // no cambiar: el esquema se versiona con `state.version`
-export const VERSION = 8;     // 2 = perfiles (v1.4) · 3 = tema/apariencia, meta semanal, hápticos (v1.5) · 4 = calorías, cuerpo, hitos (v1.6) · 5 = recordatorios por perfil y Salud (v1.8) · 6 = aro: ejercicios separados (v1.11) · 7 = aro: seis posiciones quietas (v1.12) · 8 = nombres espaciales, planes destacados (★) y ajustes tras entrenar (v1.16)
+export const VERSION = 9;     // 2 = perfiles (v1.4) · 3 = tema/apariencia, meta semanal, hápticos (v1.5) · 4 = calorías, cuerpo, hitos (v1.6) · 5 = recordatorios por perfil y Salud (v1.8) · 6 = aro: ejercicios separados (v1.11) · 7 = aro: seis posiciones quietas (v1.12) · 8 = nombres espaciales, planes destacados (★) y ajustes tras entrenar (v1.16) · 9 = nombres por letra: A abdomen, B brazos, P piernas/glúteos, C cuerpo completo, M movilidad (v1.20)
 
 export const DEFAULT_SETTINGS = {
   name: 'Anita',
@@ -145,6 +145,16 @@ const OLD_NAMES = {
   'core-postura': ['Core y postura', 'Abdomen profundo y espalda alta'],
   'movilidad-10': ['Movilidad 10 min', 'Caderas, columna y hombros'],
 };
+// v1.20: nombres con letra según el foco (A abdomen, B brazos, P piernas/glúteos, C cuerpo completo, M movilidad).
+// Se renombra por id y solo si la copia guardada conserva el nombre por defecto anterior (Andrómeda ↔ Polaris se intercambian).
+const NAMES_V16 = { 'core-postura': 'Polaris', 'andromeda': 'Andrómeda', 'tren-superior-mancuernas': 'Lyra', 'movilidad-10': 'Luna',
+  fobos: 'Fobos', deimos: 'Deimos', europa: 'Europa', io: 'Ío', titan: 'Titán' };
+function migrateLetterNames(s) {
+  for (const p of s.plans) {
+    const old = NAMES_V16[p.id], def = DEFAULT_PLANS.find(d => d.id === p.id);
+    if (old && def && p.name === old) p.name = def.name;
+  }
+}
 function migrateNames(s) {
   for (const p of s.plans) {
     const old = OLD_NAMES[p.id], def = DEFAULT_PLANS.find(d => d.id === p.id);
@@ -158,7 +168,7 @@ function migrateNames(s) {
 function migrateStars(s) {
   s.plans.forEach(p => { if (typeof p.starred !== 'boolean') { const d = DEFAULT_PLANS.find(x => x.id === p.id); p.starred = d ? !!d.starred : true; } });
   const order = (Array.isArray(s.starOrder) ? s.starOrder : []).filter(id => s.plans.some(p => p.id === id));
-  const first = ['dynamic-reset-3x3', 'andromeda', 'via-lactea'];   // la rotación de Anita: Orión → Andrómeda → Vía Láctea
+  const first = ['dynamic-reset-3x3', 'andromeda', 'via-lactea'];   // la rotación de Anita: Orión → Polaris (id andromeda) → Vía Láctea
   [...first.filter(id => s.plans.some(p => p.id === id)), ...s.plans.map(p => p.id)].forEach(id => { if (!order.includes(id)) order.push(id); });
   s.starOrder = order;
   if (!s.adjust || typeof s.adjust !== 'object') s.adjust = { dismissed: {} };
@@ -199,6 +209,8 @@ export const store = {
     if (ring6Old) migrateRing6(s);
     const namesOld = (s.version || 1) < 8;
     if (namesOld) migrateNames(s);
+    const lettersOld = (s.version || 1) < 9;
+    if (lettersOld && !namesOld) migrateLetterNames(s);
     s.version = VERSION;
     // agrega planes nuevos que vengan con la app (sin pisar los editados)
     for (const p of DEFAULT_PLANS) if (!s.plans.some(x => x.id === p.id) && !s.hiddenBuiltins.includes(p.id)) s.plans.push(clone(p));
@@ -207,7 +219,7 @@ export const store = {
     const quickCh = migrateQuick(s);
     if (!s.plans.some(p => p.id === s.activePlanId)) s.activePlanId = s.plans[0] ? s.plans[0].id : null;
     this.state = s;
-    if (migrated || needProgress || ringOld || ring6Old || starsOld || quickCh) this.save();
+    if (migrated || needProgress || ringOld || ring6Old || starsOld || quickCh || lettersOld) this.save();
     return s;
   },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.state)); } catch (e) { console.warn(e); } },

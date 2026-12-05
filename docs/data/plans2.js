@@ -81,7 +81,7 @@ export const PLANS2 = [
   },
   {
     id: 'tren-superior-mancuernas',
-    name: 'Lyra',
+    name: 'Bellatrix',
     subtitle: 'Tren superior con mancuernas',
     goal: 'Espalda, pecho, hombros y brazos con mancuernas, con rangos cómodos para el hombro.',
     frequency: '2× por semana',
@@ -113,7 +113,7 @@ export const PLANS2 = [
   },
   {
     id: 'core-postura',
-    name: 'Polaris',
+    name: 'Andrómeda',
     subtitle: 'Core y postura',
     goal: 'Abdomen profundo y espalda alta: estabilidad de core y activación postural con banda.',
     frequency: '3-4× por semana',
@@ -151,7 +151,7 @@ export const PLANS2 = [
   },
   {
     id: 'movilidad-10',
-    name: 'Luna',
+    name: 'Miranda',
     subtitle: 'Movilidad 10 min',
     goal: 'Soltar caderas, columna y hombros; para cualquier día, sin esfuerzo.',
     frequency: 'Cualquier día',
@@ -184,7 +184,7 @@ export const PLANS2 = [
   // ── v1.16 · planes para Anita (project/PLANS_ANITA.md). Mancuernas de 3 kg, banda de brazos, mini banda, mat y silla; pecho amigable con el hombro.
   {
     id: 'andromeda',
-    name: 'Andrómeda',
+    name: 'Polaris',
     subtitle: 'Glúteos, pecho y cintura · 3 rondas',
     goal: 'Todo el cuerpo con más volumen en glúteos, pecho y oblicuos. Rondas cortas, hombro protegido y mancuernas livianas: termina cada serie con 1–2 repeticiones en reserva.',
     frequency: '2× por semana',
@@ -248,7 +248,7 @@ export const PLANS2 = [
   },
   // ── Lunas: planes rápidos (5–12 min). `quick: true` → en Inicio salen en «Archivado → Rápidos · lunas» mientras no estén destacados.
   {
-    id: 'fobos', name: 'Fobos', subtitle: 'Movilidad exprés · 5 min',
+    id: 'fobos', name: 'Mimas', subtitle: 'Movilidad exprés · 5 min',
     goal: 'Despierta columna, hombros y caderas en pocos minutos. Ideal al levantarte o entre reuniones.',
     frequency: 'Cuando quieras', builtin: true, quick: true, starred: false, mode: 'solo',
     sections: [{
@@ -258,7 +258,7 @@ export const PLANS2 = [
     }],
   },
   {
-    id: 'deimos', name: 'Deimos', subtitle: 'Glúteos con mini banda · 8 min',
+    id: 'deimos', name: 'Pandora', subtitle: 'Glúteos con mini banda · 8 min',
     goal: 'Activación y trabajo de glúteo medio y mayor con la mini banda, en dos vueltas cortas.',
     frequency: '2-3× por semana', builtin: true, quick: true, starred: false, mode: 'solo',
     sections: [
@@ -271,7 +271,7 @@ export const PLANS2 = [
     ],
   },
   {
-    id: 'europa', name: 'Europa', subtitle: 'Core · 8 min',
+    id: 'europa', name: 'Ariel', subtitle: 'Core · 8 min',
     goal: 'Abdomen profundo y estabilidad en un circuito corto, con la espalda baja siempre pegada al suelo.',
     frequency: '3× por semana', builtin: true, quick: true, starred: false, mode: 'solo',
     sections: [{
@@ -281,7 +281,7 @@ export const PLANS2 = [
     }],
   },
   {
-    id: 'io', name: 'Ío', subtitle: 'Tren superior con banda · 10 min',
+    id: 'io', name: 'Bianca', subtitle: 'Tren superior con banda · 10 min',
     goal: 'Empuje, tirón y hombro posterior en rangos cómodos para el hombro.',
     frequency: '2× por semana', builtin: true, quick: true, starred: false, mode: 'solo',
     sections: [
@@ -295,7 +295,7 @@ export const PLANS2 = [
     ],
   },
   {
-    id: 'titan', name: 'Titán', subtitle: 'Cuerpo completo sin implementos · 12 min',
+    id: 'titan', name: 'Calisto', subtitle: 'Cuerpo completo sin implementos · 12 min',
     goal: 'Piernas, empuje, core y cardio suave en tres vueltas, solo con tu peso corporal.',
     frequency: '2-3× por semana', builtin: true, quick: true, starred: false, mode: 'solo',
     sections: [
