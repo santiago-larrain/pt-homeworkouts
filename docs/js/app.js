@@ -20,6 +20,7 @@ import { propose, stillValid, applyTo } from './rotation.js';
 import { CHALLENGES, CHALLENGE_BY_ID, RECIPE_NAMES } from '../data/food.js';
 import { foodOf, current, daysOf, tickedToday, doneOf, justDone, position, foodText, tick as foodTickFn, undo as foodUndoFn, skip as foodSkipFn, restart as foodRestartFn, pathOf, foodXP, foodEvents, foodStats, benefitsOf, XP_TICK, XP_DONE, XP_RECIPE } from './food.js';
 import { loadPack, savePack, deletePack, packNow, packSummary } from './recipes.js';
+import { edgeBack, sheetDrag } from './gestures.js';
 import { xpLedger, levelOf, LEVELS, XP_RULES, challengeFor, challengeProgress, gearState, gearNow } from './levels.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -28,7 +29,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.32';
+const APP_VERSION = '1.33';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -55,8 +56,14 @@ let anim = null;
 const top = () => nav.stacks[nav.tab][nav.stacks[nav.tab].length - 1];
 function push(v, params = {}) { nav.stacks[nav.tab].push({ v, ...params }); render('push'); }
 function back() { if (nav.stacks[nav.tab].length > 1) { nav.stacks[nav.tab].pop(); render('pop'); } }
+// vistas anteriores ya pintadas, por pestaña e índice en la pila: asoman debajo al deslizar para volver
+const snaps = {};
 function switchTab(id) {
-  if (nav.tab === id) { nav.stacks[id] = nav.stacks[id].slice(0, 1); render(); return; }
+  if (nav.tab === id) {
+    // como en iOS: en la raíz, tocar la pestaña activa sube al principio; más adentro, vuelve a la raíz
+    if (nav.stacks[id].length === 1) { const el = $('#screens').firstElementChild; if (el) el.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+    nav.stacks[id] = nav.stacks[id].slice(0, 1); render('pop'); return;
+  }
   nav.tab = id; render();
 }
 
@@ -66,10 +73,12 @@ function render(mode) {
   const t = top();
   const view = VIEWS[t.v](t);
   const scr = $('#screens');
-  const prevScroll = mode ? 0 : (scr.firstElementChild ? scr.firstElementChild.scrollTop : 0);
-  const depth = nav.stacks[nav.tab].length;
+  const old = scr.firstElementChild, depth = nav.stacks[nav.tab].length;
+  // push: guarda la vista que queda debajo (y su scroll) · pop/swipe: vuelve al scroll que tenía
+  if (mode === 'push' && old) { old.classList.remove('anim-push', 'anim-pop'); old._sc = old.scrollTop; (snaps[nav.tab] = snaps[nav.tab] || [])[depth - 2] = old; nav.stacks[nav.tab][depth - 2]._sc = old.scrollTop; }
+  const prevScroll = mode === 'push' ? 0 : mode ? (t._sc || 0) : (old ? old.scrollTop : 0);
   const left = depth > 1 ? `<button class="navbtn back" data-a="back">${I.chevL}<span>${esc(view.backLabel || 'Atrás')}</span></button>` : '';
-  scr.innerHTML = `<section class="screen ${mode ? 'anim-' + mode : ''}" data-view="${t.v}">
+  scr.innerHTML = `<section class="screen ${mode === 'push' || mode === 'pop' ? 'anim-' + mode : ''}" data-view="${t.v}">
     <div class="navbar ${view.large ? 'is-large' : ''}"><div class="nb-left">${left}</div><div class="nb-title">${esc(view.title || '')}</div><div class="nb-right">${view.right || ''}</div></div>
     <div class="content">${view.large ? `<header class="large-title ${view.titleRight ? 'has-r' : ''}"><div class="lt-text">${view.kicker ? `<p class="kicker">${view.kicker}</p>` : ''}<h1>${esc(view.title)}</h1></div>${view.titleRight || ''}</header>` : ''}${view.html}</div></section>`;
   const el = scr.firstElementChild;
@@ -1782,6 +1791,14 @@ const INPUT = {
   secName: el => { store.plan(el.dataset.p).sections[+el.dataset.s].name = el.value; store.save(); },
 };
 
+// gestos que siguen al dedo (deslizar para volver, arrastrar hojas para cerrarlas)
+edgeBack({
+  root: $('#screens'),
+  canBack: () => nav.stacks[nav.tab].length > 1 && !$('#sheet-layer.on') && !P.steps,
+  under: () => (snaps[nav.tab] || [])[nav.stacks[nav.tab].length - 2] || null,
+  commit: () => { stopAnim(); nav.stacks[nav.tab].pop(); render('swipe'); },
+});
+sheetDrag({ layer: $('#sheet-layer'), close: () => closeSheet() });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
   const f = A[el.dataset.a]; if (f) { e.preventDefault(); f(el, e); }

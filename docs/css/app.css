@@ -1050,3 +1050,11 @@ button.cd { border: 0; padding: 0; position: relative; cursor: pointer; }
 .rb-card:active { transform: scale(.985); }
 .rb-search { margin-top: var(--s3); }
 @media (prefers-reduced-motion: reduce) { .rb-card:active { transform: none; } }
+
+/* ───────── v1.33 · gestos que siguen al dedo */
+.screen.swipe-top { box-shadow: -8px 0 24px rgba(0, 0, 0, .14); will-change: transform; }
+.screen.swipe-under { pointer-events: none; will-change: transform; }
+.swipe-shade { position: absolute; inset: 0; background: rgba(10, 5, 8, .12); pointer-events: none; }
+.sheet { overscroll-behavior-y: contain; will-change: transform; }
+.sheet.hdrag > :not(.grabber) { transform: translateX(var(--hx, 0)); opacity: var(--ho, 1); }
+.sheet.hdrag-end > :not(.grabber) { transition: transform var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out); }
