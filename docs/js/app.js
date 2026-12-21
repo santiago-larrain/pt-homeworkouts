@@ -28,7 +28,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.31';
+const APP_VERSION = '1.32';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -442,7 +442,7 @@ function recBookHTML(id) {
   return `${fsHead(b.title.replace(/^\d+\s+(Deliciosas\s+)?/, ''), true)}<div class="sheet-body rc-sheet">${b.cover ? `<img class="rc-cover" src="${b.cover}" alt="">` : ''}${b.subtitle ? `<p class="gf center">${esc(b.subtitle)}</p>` : ''}
     ${guide.length ? group(guide, { header: 'Guía' }) : ''}${secs}${hidden ? `<p class="gf center">${hidden} ${hidden === 1 ? 'receta oculta' : 'recetas ocultas'} por tener gluten.</p>` : ''}</div>`;
 }
-const recipeBody = r => `<div class="rc-top">${r.img ? `<img class="rc-side" src="${r.img}" alt="${esc(r.name)}">` : ''}<div class="rc-head">
+const recipeBody = r => `<div class="rc-top">${r.img ? `<div class="rc-side"><img src="${r.img}" alt="${esc(r.name)}"></div>` : ''}<div class="rc-head">
     <p class="lvl-k">${esc(r.section)}</p><h3 class="rc-title">${esc(r.name)}</h3><div class="rc-tags">${tagChips(r.tags)}</div>
     ${r.nutrition ? `<p class="rc-nut">${esc(r.nutrition)}</p>` : ''}${r.meta ? `<p class="rc-meta">${esc(r.meta)}</p>` : ''}</div></div>
     ${group(r.ingredients.map(t => `<div class="row rc-ing"><span class="rc-b"></span><span class="rt"><span class="rtt">${esc(t)}</span></span></div>`), { header: esc(r.ingHead || 'Ingredientes') })}
