@@ -1039,3 +1039,12 @@ button.cd { border: 0; padding: 0; position: relative; cursor: pointer; }
 .rc-page { padding-bottom: var(--s4); }
 .rc-page .rc-top { margin-top: var(--s1); }
 .fd-pr { width: 100%; text-align: left; } button.fd-pr:active { background: var(--fill); }
+/* v1.31: portada de Recetas con los dos libros; cada libro abre su catálogo */
+.rb-books { display: flex; flex-direction: column; gap: var(--s3); margin-top: var(--s2); }
+.rb-card { width: 100%; border: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.rb-card img { width: 96px; height: 128px; }
+.rb-card > div { flex: 1; min-width: 0; }
+.rb-card .chev { flex: none; color: var(--label3, var(--label2)); }
+.rb-card:active { transform: scale(.985); }
+.rb-search { margin-top: var(--s3); }
+@media (prefers-reduced-motion: reduce) { .rb-card:active { transform: none; } }

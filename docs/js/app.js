@@ -28,7 +28,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.30';
+const APP_VERSION = '1.31';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -49,7 +49,7 @@ const TABS = [
   { id: 'settings', name: 'Ajustes', icon: I.gear, root: 'settings' },
 ];
 const nav = { tab: 'train', stacks: Object.fromEntries(TABS.map(t => [t.id, [{ v: t.root }]])) };
-const ui = { histTab: 'act', histPid: null, bodyDraft: null, q: '', f: { g: [], e: [], l: [], m: [] }, editing: {}, cal: null, moveShow: {}, healthPid: null, mmPerson: {}, mmRange: 'week', mmCtx: {}, rq: '', movesMode: (() => { try { return localStorage.getItem('ptw.movesMode') === 'recipes' ? 'recipes' : 'moves'; } catch (e) { return 'moves'; } })(), dismissedInstall: sessionStorage.getItem('ptw.noinstall') === '1', persisted: null, eqOpen: {}, eq: null };
+const ui = { histTab: 'act', histPid: null, bodyDraft: null, q: '', f: { g: [], e: [], l: [], m: [] }, editing: {}, cal: null, moveShow: {}, healthPid: null, mmPerson: {}, mmRange: 'week', mmCtx: {}, rq: '', rbq: {}, movesMode: (() => { try { return localStorage.getItem('ptw.movesMode') === 'recipes' ? 'recipes' : 'moves'; } catch (e) { return 'moves'; } })(), dismissedInstall: sessionStorage.getItem('ptw.noinstall') === '1', persisted: null, eqOpen: {}, eq: null };
 let anim = null;
 
 const top = () => nav.stacks[nav.tab][nav.stacks[nav.tab].length - 1];
@@ -462,21 +462,31 @@ function recGuideHTML(bookId, i) {
 // ── Recetas en la pestaña Movimientos (v1.30): un bloque grande por libro y, dentro, sus secciones
 const recRow = r => `<button class="row rc-row" data-a="recOpen" data-id="${r.id}">${r.img ? `<img class="rc-th" src="${r.img}" alt="" loading="lazy">` : ''}<span class="rt"><span class="rtt">${esc(r.name)}</span><span class="rts">${esc((r.nutrition || '').replace(/^por 3 cdas\.: /, '').split(' · ').slice(0, 2).join(' · '))}${(r.tags || []).includes('AP') ? ' · alta en proteína' : ''}</span></span><span class="chev">${I.chevR}</span></button>`;
 const recMatch = (r, q) => !q || fold(`${r.name} ${r.section} ${r.ingredients.join(' ')}`).includes(fold(q));
+const recCount = (n, ng) => `${n} ${n === 1 ? 'receta' : 'recetas'}${ng ? ' sin gluten' : ''}`;
+const bookHead = (b, n, ng, btn = false) => `<${btn ? `button class="rb-head rb-card" data-a="recBook" data-id="${esc(b.id)}"` : 'div class="rb-head"'}>${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : ''}<div><h2>${esc(b.title)}</h2>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ''}<em>${recCount(n, ng)}</em></div>${btn ? `<span class="chev">${I.chevR}</span>` : ''}</${btn ? 'button' : 'div'}>`;
+const bookShort = b => b.title.replace(/^\d+\s+(Deliciosas\s+)?/, '');
+const recBackLabel = () => { const st = nav.stacks[nav.tab], pv = st[st.length - 2], p = packNow(), b = pv && pv.v === 'recBook' && p && p.books.find(x => x.id === pv.id); return b ? bookShort(b) : 'Recetas'; };
+// un libro: guía + sus secciones (con búsqueda dentro del libro)
+function bookList(b, q) {
+  const p = packNow(), ng = foodOf(store.active).noGluten, list = p.recipes.filter(r => r.book === b.id && recipeOk(r, ng) && recMatch(r, q));
+  let html = '';
+  if (!q) {
+    const gs = (b.guide || []).map((g, i) => row({ icon: `<span class="ri-ms">${I.info}</span>`, title: esc(g.title), chev: true, a: 'recGuide', data: `data-book="${esc(b.id)}" data-i="${i}"` }));
+    if (b.notice) gs.push(row({ icon: `<span class="ri-ms">${I.info}</span>`, title: esc(b.notice.title || 'Aviso'), chev: true, a: 'recGuide', data: `data-book="${esc(b.id)}" data-i="notice"` }));
+    if (gs.length) html += group(gs, { header: 'Guía' });
+  }
+  (b.sections || []).forEach(s => { const rs = list.filter(r => r.section === s); if (rs.length) html += group(rs.map(recRow), { header: esc(s) }); });
+  return list.length ? html : `<p class="empty">Ninguna receta coincide con «${esc(q)}».</p>`;
+}
+// portada de Recetas: los dos libros como bloques grandes; con búsqueda, los resultados de ambos
 function recipesList() {
   const p = packNow(); if (!p) return '';
   const ng = foodOf(store.active).noGluten, q = ui.rq.trim();
+  if (!q) return `<div class="rb-books">${p.books.map(b => bookHead(b, p.recipes.filter(r => r.book === b.id && recipeOk(r, ng)).length, ng, true)).join('')}</div>`;
   let html = '', total = 0;
   p.books.forEach(b => {
     const list = p.recipes.filter(r => r.book === b.id && recipeOk(r, ng) && recMatch(r, q)); total += list.length;
-    if (q && !list.length) return;
-    html += `<section class="rb"><div class="rb-head">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : ''}<div><h2>${esc(b.title)}</h2>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ''}<em>${list.length} ${list.length === 1 ? 'receta' : 'recetas'}${ng ? ' sin gluten' : ''}</em></div></div>`;
-    if (!q) {
-      const gs = (b.guide || []).map((g, i) => row({ icon: `<span class="ri-ms">${I.info}</span>`, title: esc(g.title), chev: true, a: 'recGuide', data: `data-book="${esc(b.id)}" data-i="${i}"` }));
-      if (b.notice) gs.push(row({ icon: `<span class="ri-ms">${I.info}</span>`, title: esc(b.notice.title || 'Aviso'), chev: true, a: 'recGuide', data: `data-book="${esc(b.id)}" data-i="notice"` }));
-      if (gs.length) html += group(gs, { header: 'Guía' });
-    }
-    (b.sections || []).forEach(s => { const rs = list.filter(r => r.section === s); if (rs.length) html += group(rs.map(recRow), { header: esc(s) }); });
-    html += '</section>';
+    if (list.length) html += group(list.map(recRow), { header: `${esc(b.title)} · ${list.length}` });
   });
   return total ? html : `<p class="empty">Ninguna receta coincide con «${esc(q)}».</p>`;
 }
@@ -670,15 +680,23 @@ const VIEWS = {
     if (ui.movesMode === 'recipes') return { title: 'Recetas', large: true, titleRight: sw('moves'), html: recipesPage() };
     return { title: 'Movimientos', large: true, titleRight: sw('recipes'), right: `<button class="navbtn" data-a="muscleMap">Músculos</button>`, html };
   },
+  recBook(t) {
+    const p = packNow(), b = p && p.books.find(x => x.id === t.id);
+    if (!b) { if (set().recipePack && !p) loadPack().then(() => render()); return { title: 'Recetas', backLabel: 'Recetas', html: '<p class="gf center">Cargando recetas…</p>' }; }
+    const ng = foodOf(store.active).noGluten, n = p.recipes.filter(r => r.book === b.id && recipeOk(r, ng)).length, q = (ui.rbq[b.id] || '').trim();
+    return { title: bookShort(b), backLabel: 'Recetas', html: `${bookHead(b, n, ng)}
+      <div class="searchbar rb-search">${I.search}<input type="search" placeholder="Buscar en este libro" value="${esc(ui.rbq[b.id] || '')}" data-in="rbsearch" data-id="${esc(b.id)}" autocomplete="off" aria-label="Buscar en ${esc(b.title)}"></div>
+      <div id="rbList">${bookList(b, q)}</div>` };
+  },
   recipe(t) {
     const p = packNow(), r = p && p.recipes.find(x => x.id === t.id);
     if (!r) return { title: 'Receta', backLabel: 'Recetas', html: '<p class="empty">Esta receta no está en este teléfono.</p>' };
-    return { title: recKind(r), backLabel: 'Recetas', html: `<div class="rc-rec rc-page">${recipeBody(r)}</div>` };
+    return { title: recKind(r), backLabel: recBackLabel(), html: `<div class="rc-rec rc-page">${recipeBody(r)}</div>` };
   },
   recGuide(t) {
     const p = packNow(), b = p && p.books.find(x => x.id === t.book), g = b && guideOf(b, t.i);
     if (!g) return { title: 'Guía', backLabel: 'Recetas', html: '<p class="empty">No disponible.</p>' };
-    return { title: g.title, backLabel: 'Recetas', html: `<div class="rc-guide rc-page">${guideBody(g)}</div>` };
+    return { title: g.title, backLabel: recBackLabel(), html: `<div class="rc-guide rc-page">${guideBody(g)}</div>` };
   },
 
   move(t) {
@@ -1393,6 +1411,7 @@ const A = {
   novOn: el => { delete rot().cur[el.dataset.id]; store.save(); render(); },
   // niveles y logros
   movesMode: el => { ui.movesMode = el.dataset.v === 'recipes' ? 'recipes' : 'moves'; try { localStorage.setItem('ptw.movesMode', ui.movesMode); } catch (e) { } nav.stacks.moves = nav.stacks.moves.slice(0, 1); stopAnim(); render(); },
+  recBook: el => push('recBook', { id: el.dataset.id }),
   recOpen: el => push('recipe', { id: el.dataset.id }),
   recGuide: el => push('recGuide', { book: el.dataset.book, i: el.dataset.i }),
   recGluten: () => { const f = foodOf(store.active); f.noGluten = !f.noGluten; store.save(); render(); },
@@ -1745,6 +1764,7 @@ function afterSetting() {
 // inputs
 const INPUT = {
   search: el => { ui.q = el.value; $('#catList').innerHTML = catalogList(); },
+  rbsearch: el => { ui.rbq[el.dataset.id] = el.value; const p = packNow(), b = p && p.books.find(x => x.id === el.dataset.id), l = $('#rbList'); if (b && l) l.innerHTML = bookList(b, el.value.trim()); },
   rsearch: el => { ui.rq = el.value; const l = $('#recList'); if (l) l.innerHTML = recipesList(); },
   pickerSearch: el => { picker.q = el.value; $('#pickList').innerHTML = pickerList(); },
   profName: el => { profOf(el.dataset.id).name = el.value.trim() || 'Perfil'; store.save(); },
