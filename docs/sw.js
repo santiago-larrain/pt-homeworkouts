@@ -1,10 +1,10 @@
 // Service worker: guarda la app en caché para que funcione sin internet.
 // IMPORTANTE: sube CACHE_VERSION cada vez que cambies archivos o imágenes.
-const CACHE_VERSION = 'ptw-v1.27.0';
+const CACHE_VERSION = 'ptw-v1.28.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/engine.js', 'js/store.js', 'js/audio.js', 'js/icons.js', 'js/calories.js', 'js/progress.js', 'js/recap.js', 'js/music.js',
-  'js/frames.js', 'js/musclemap.js', 'js/health.js', 'js/effect.js', 'js/photos.js', 'js/card.js', 'js/rotation.js', 'js/levels.js', 'js/rig/rig.js', 'js/rig/poses.js', 'js/rig/anim.js',
+  'js/frames.js', 'js/musclemap.js', 'js/health.js', 'js/effect.js', 'js/photos.js', 'js/card.js', 'js/rotation.js', 'js/levels.js', 'js/habits.js', 'data/habits.js', 'js/rig/rig.js', 'js/rig/poses.js', 'js/rig/anim.js',
   'data/catalog.js', 'data/moves2.js', 'data/plans.js', 'data/plans2.js', 'data/anim.js', 'data/arrows.js', 'data/muscles.js',
   'img/cover.webp', 'img/muscle-map.webp',
   'img/equipment/ninguno.webp', 'img/equipment/mat.webp', 'img/equipment/mancuernas.webp', 'img/equipment/kettlebell.webp', 'img/equipment/banda.webp',

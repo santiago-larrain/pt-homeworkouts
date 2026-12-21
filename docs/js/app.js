@@ -17,6 +17,8 @@ import { sessionEffect, entryEffect, weekEffect, effectLabel, effortFactor, EFFO
 import { available as photosAvailable, putPhoto, getPhoto, deletePhoto, prune as prunePhotos } from './photos.js';
 import { composeCard } from './card.js';
 import { propose, stillValid, applyTo } from './rotation.js';
+import { HABITS, HABIT_BY_ID } from '../data/habits.js';
+import { habitOf, habitText, checkedOn, lastDays, mastery, toggleToday, moveTo, indexOf as habitIndex, habitXP, MASTER_DAYS, WINDOW, XP_DAY, XP_MASTER } from './habits.js';
 import { xpLedger, levelOf, LEVELS, XP_RULES, challengeFor, challengeProgress, gearState, gearNow } from './levels.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -25,7 +27,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.27';
+const APP_VERSION = '1.28';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -304,7 +306,7 @@ function novHTML(p, where) {
 }
 
 // ───────────────────────── niveles y XP (v1.27)
-const ledgerOf = (pid, extra = null) => xpLedger(extra ? [...profEntries(pid), extra] : profEntries(pid), pid, goalOf(pid));
+const ledgerOf = (pid, extra = null) => { const L = xpLedger(extra ? [...profEntries(pid), extra] : profEntries(pid), pid, goalOf(pid)); L.habit = habitXP(store.profile(pid)); L.total += L.habit; return L; };
 const levelNow = pid => levelOf(ledgerOf(pid).total);
 const lvlBadge = (n, cls = '') => `<span class="lvl-badge ${cls}" aria-hidden="true">${n}</span>`;
 // mensaje de «coach»: la app atenta a cómo va la semana, la racha y el nivel (uno solo, el más útil)
@@ -338,12 +340,39 @@ function levelSheetHTML(pid) {
       <div class="lvl-bar big"><i style="width:${Math.round(L.frac * 100)}%"></i></div><p class="lvl-sub">${L.total.toLocaleString('es')} XP${L.next ? ` · ${L.toNext} para «${esc(L.next.name)}»` : ''}</p></div>
     ${group([`<div class="row ch ${ch.done ? 'done' : ''}"><span class="rt"><span class="rtt">${esc(ch.text)}</span><span class="rts">${ch.done ? `¡Cumplido! +${R.challenge} XP` : `Vas ${ch.cur} de ${ch.target} · +${R.challenge} XP al cumplirlo · cambia el lunes`}</span></span><span class="ch-ring">${ringSvg(Math.min(1, ch.cur / ch.target), 40, 5)}</span></div>`], { header: 'Reto de la semana' })}
     ${now ? group([`<div class="row stack gear-now"><span class="rt"><span class="rtt">${esc(now.name)}</span><span class="rts">${esc(now.why)}</span></span><button class="btn tinted small" data-a="gearHave" data-id="${pr.id}" data-g="${now.id}">Ya lo tengo</button></div>`], { header: 'Tu próximo equipo', footer: 'A medida que subes de nivel, la app te pide un poco más: con más peso, los mismos ejercicios vuelven a hacer efecto.' }) : ''}
-    ${group([row({ title: 'Cómo se gana XP', sub: `Sesión completa: ${R.session} + ${R.perMin} por minuto · probar la novedad: +${R.novelty} · anotar cómo te sentiste: +${R.effort} · primera de la semana: +${R.firstOfWeek} · cumplir tu meta semanal: +${R.goalMet} · reto: +${R.challenge}. Actividades: por minuto según la intensidad.` }), row({ title: 'La racha multiplica', sub: `Cada semana seguida con ejercicio suma +5 % a todo tu XP (hasta +50 %).${mult ? ` Ahora tienes +${mult} %.` : ''}` })], { header: 'XP' })}
+    ${group([row({ title: 'Cómo se gana XP', sub: `Sesión completa: ${R.session} + ${R.perMin} por minuto · probar la novedad: +${R.novelty} · anotar cómo te sentiste: +${R.effort} · primera de la semana: +${R.firstOfWeek} · cumplir tu meta semanal: +${R.goalMet} · reto: +${R.challenge} · hábito de alimentación: +${XP_DAY} por día y +${XP_MASTER} cuando se vuelve tuyo. Actividades: por minuto según la intensidad.` }), row({ title: 'La racha multiplica', sub: `Cada semana seguida con ejercicio suma +5 % a todo tu XP (hasta +50 %).${mult ? ` Ahora tienes +${mult} %.` : ''}` })], { header: 'XP' })}
     <h3 class="gh">Niveles</h3><div class="group lv-list">${lvls}</div>
     <h3 class="gh">Equipo por nivel</h3><div class="group">${gearRows}</div>
     <button class="btn tinted big" data-a="achOpen" data-id="${pr.id}">${I.sparkle}Ver logros</button></div>`;
 }
 
+
+// ───────────────────────── hábito de alimentación «1 % mejor» (v1.28): un solo foco a la vez
+const hbDots = (days) => days.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'td' : ''} ${d.before ? 'pre' : ''}"></i>`).join('');
+function habitCardHTML(pid) {
+  if (set().foodTips === false) return '';
+  const pr = store.profile(pid), h = habitOf(pr), H = HABIT_BY_ID[h.cur], now = today(), on = checkedOn(h, now), m = mastery(h, now), n = habitIndex(h.cur) + 1;
+  const act = m.ready
+    ? `<button class="btn tinted small hb-next" data-a="habitOpen">${I.sparkle}¡Ya es tuyo! Siguiente</button>`
+    : `<button class="hb-check ${on ? 'on' : ''}" data-a="habitCheck" data-id="${pr.id}" aria-pressed="${on}">${I.check}<span>${on ? 'Hecho hoy' : 'Hoy lo hice'}</span></button>`;
+  return `<div class="card habit"><button class="hb-main" data-a="habitOpen" aria-label="Hábito de alimentación: ${esc(H.title)}. Ver detalles"><span class="hb-emoji" aria-hidden="true">${H.emoji}</span><span class="hb-tx"><small>1 % mejor · hábito ${n} de ${HABITS.length}</small><b>${esc(H.title)}</b><em>${esc(habitText(H.why, pr))}</em></span></button>
+    <div class="hb-foot"><span class="hb-dots" role="img" aria-label="Últimos 7 días: ${lastDays(h, now, 7).filter(d => d.on).length} marcados">${hbDots(lastDays(h, now, 7))}</span>${act}</div></div>`;
+}
+function habitSheetHTML(pid) {
+  const pr = store.profile(pid), h = habitOf(pr), H = HABIT_BY_ID[h.cur], now = today(), on = checkedOn(h, now), m = mastery(h, now), n = habitIndex(h.cur) + 1;
+  const path = HABITS.map(x => {
+    const own = h.done.some(d => d.id === x.id && d.mastered), cur = x.id === h.cur;
+    return `<button class="row hb-row ${cur ? 'cur' : ''}" data-a="habitPick" data-id="${pr.id}" data-h="${x.id}" ${cur ? 'disabled' : ''}><span class="hb-em" aria-hidden="true">${x.emoji}</span><span class="rt"><span class="rtt">${esc(x.title)}</span></span>${cur ? '<span class="pill">Ahora</span>' : own ? `<span class="lv-ok" aria-label="Ya es tuyo">${I.check}</span>` : ''}</button>`;
+  }).join('');
+  return `<div class="sheet-head"><span></span><h2>1 % mejor</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body hb-sheet">
+    <div class="hb-hero"><span class="hb-emoji xl" aria-hidden="true">${H.emoji}</span><p class="lvl-k">Hábito ${n} de ${HABITS.length}</p><h3>${esc(H.title)}</h3><p class="hb-why">${esc(habitText(H.why, pr))}</p></div>
+    <div class="hb-btns"><button class="btn ${on ? 'tinted' : 'primary'} big" data-a="habitCheck" data-id="${pr.id}">${I.check}${on ? 'Hecho hoy' : 'Hoy lo hice'}</button>${m.ready ? `<button class="btn tinted big" data-a="habitNext" data-id="${pr.id}">${I.sparkle}Sumar el siguiente</button>` : ''}</div>
+    ${group(H.how.map(t => `<div class="row hb-how"><span class="hb-bul">${I.check}</span><span class="rt"><span class="rtt">${esc(habitText(t, pr))}</span></span></div>`), { header: 'Cómo hacerlo fácil' })}
+    ${group([`<div class="row stack hb-prog"><div class="hb-strip" role="img" aria-label="${m.days} de ${MASTER_DAYS} días">${hbDots(lastDays(h, now, WINDOW))}</div><p>${m.ready ? '¡Ya es parte de ti! Cuando quieras, suma el siguiente.' : `${m.days} de ${MASTER_DAYS} días en las últimas 2 semanas para hacerlo tuyo`}</p></div>`], { header: 'Tu avance', footer: `+${XP_DAY} XP cada día que lo marcas y +${XP_MASTER} cuando se vuelve tuyo.` })}
+    <h3 class="gh">El camino</h3><div class="group">${path}</div>
+    <p class="gf">La idea del 1 %: un cambio pequeño a la vez, hasta que sale solo; recién ahí, el siguiente. Son consejos generales: si tienes una condición de salud o quieres un plan a tu medida, consulta con un nutricionista. Fuente: ${esc(H.src)}.</p></div>`;
+}
+const habitRefresh = pid => { if ($('#sheet-layer .hb-sheet')) refreshSheet(habitSheetHTML(pid)); render(); };
 
 // ── actividades registradas a mano (bicicleta, caminata…): cuentan para la meta, el calendario y los totales; no para la rotación ni el mapa muscular
 const actOf = x => ACTIVITY_BY_ID[x.activity] || ACTIVITY_BY_ID.otra;
@@ -410,6 +439,7 @@ const VIEWS = {
         <button class="btn primary cta big" data-a="start" data-id="${p.id}">${I.play}Comenzar</button>
         <button class="btn plain" data-a="openPlan" data-id="${p.id}">Ver plan</button></div>`;
     }
+    html += habitCardHTML(s.activeProfile);
     html += group([row({ icon: `<span class="ri-sp">${spotifyBadge()}</span>`, title: 'Música', sub: 'Playlists de Spotify para entrenar', a: 'musicOpen', chev: true })], { cls: 'music-group' });
     const st = store.starred(), others = st.filter(pl => !p || pl.id !== p.id), arch = s.plans.filter(pl => !pl.starred && (!p || pl.id !== p.id));
     if (others.length) html += group(others.map(planRow), { header: 'Tus planes destacados' });
@@ -530,6 +560,7 @@ const VIEWS = {
       row({ title: 'Animar movimientos', sub: 'Alterna las posiciones durante el ejercicio', right: toggle('set:animate', st.animate) }),
       row({ title: 'Velocidad', sub: 'Segundos por posición en la animación', right: stepper('setStep', 'data-k="animSpeed" data-min="0.8" data-max="4" data-st="0.4"', `${st.animSpeed.toFixed(1)} s`) }),
     ], { header: 'Apariencia' });
+    html += group([row({ title: 'Hábito «1 % mejor» en Inicio', sub: 'Un hábito de alimentación a la vez', right: toggle('set:foodTips', st.foodTips !== false) })], { header: 'Alimentación' });
     html += `<span id="kcalGroup"></span>` + group([
       row({ title: 'Ajustar por mi metabolismo', sub: 'Cálculo más conservador con tu peso, estatura y edad. Apagado usa la fórmula estándar.', right: toggle('set:kcalCorrected', st.kcalCorrected) }),
       row({ title: 'Ajustar por la carga', sub: 'Suma un poco si usas mancuernas o kettlebell (según tus cargas en el perfil).', right: toggle('set:kcalLoad', st.kcalLoad) }),
@@ -1176,6 +1207,14 @@ const A = {
   novOff: el => { rot().cur[el.dataset.id] = { off: true }; store.save(); render(); },
   novOn: el => { delete rot().cur[el.dataset.id]; store.save(); render(); },
   // niveles y logros
+  habitOpen: () => openSheet(habitSheetHTML(S().activeProfile), { cls: 'tall' }),
+  habitCheck: el => {
+    const pr = store.profile(el.dataset.id), h = habitOf(pr), on = toggleToday(h, today()); store.save();
+    if (on) { sfx.tap(); const m = mastery(h, today()); toast(m.ready ? '¡Ya es tuyo! Abre la tarjeta para sumar el siguiente' : `+${XP_DAY} XP · ${m.days} de ${MASTER_DAYS} días`); }
+    habitRefresh(pr.id);
+  },
+  habitNext: el => { const pr = store.profile(el.dataset.id), h = habitOf(pr), id = moveTo(h, today()); store.save(); sfx.tap(); habitRefresh(pr.id); toast(`Nuevo foco: ${HABIT_BY_ID[id].title}`); },
+  habitPick: el => { const pr = store.profile(el.dataset.id), h = habitOf(pr); moveTo(h, today(), el.dataset.h); store.save(); habitRefresh(pr.id); const sh = $('#sheet-layer .sheet'); if (sh) sh.scrollTop = 0; },
   levelOpen: () => openSheet(levelSheetHTML(S().activeProfile), { cls: 'tall' }),
   achOpen: el => { closeSheet(); setTimeout(() => openSheet(achSheetHTML(el.dataset.id), { cls: 'tall' }), 260); },
   gearHave: el => { const pr = store.profile(el.dataset.id); pr.gear = pr.gear || {}; pr.gear[el.dataset.g] = todayISO(); store.save(); refreshSheet(levelSheetHTML(pr.id)); toast('Anotado. Ajusta el peso en Perfil → Cargas'); },

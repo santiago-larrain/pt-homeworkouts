@@ -8,6 +8,7 @@ const KEY = 'ptw.state.v1';   // no cambiar: el esquema se versiona con `state.v
 export const VERSION = 10;    // 2 = perfiles (v1.4) · 3 = tema/apariencia, meta semanal, hápticos (v1.5) · 4 = calorías, cuerpo, hitos (v1.6) · 5 = recordatorios por perfil y Salud (v1.8) · 6 = aro: ejercicios separados (v1.11) · 7 = aro: seis posiciones quietas (v1.12) · 8 = nombres espaciales, planes destacados (★) y ajustes tras entrenar (v1.16) · 9 = nombres por letra: A abdomen, B brazos, P piernas/glúteos, C cuerpo completo, M movilidad (v1.20) · 10 = planes v1.27 (multiarticulares, escalera, finales), rotación de ejercicios, hitos nuevos (v1.27)
 
 export const DEFAULT_SETTINGS = {
+  foodTips: true,       // v1.28: hábito de alimentación «1 % mejor» en Inicio
   name: 'Anita',
   sound: true,
   volume: 0.8,
