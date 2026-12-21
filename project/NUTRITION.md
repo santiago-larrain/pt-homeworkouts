@@ -1,33 +1,54 @@
-# Hábito de alimentación «1 % mejor» (v1.28)
+# Desafíos de alimentación (v1.29)
 
-**Idea**: igual que el resto de la app, un solo foco a la vez. Un hábito pequeño de alimentación,
-se marca «Hoy lo hice» cada día y, cuando se vuelve automático (10 de los últimos 14 días),
-la app ofrece sumar el siguiente. Nada de contar calorías ni dietas: cambios del 1 % que se acumulan.
+**Idea**: igual que los ejercicios de un plan, metas pequeñas y concretas, **una a la vez y en orden**.
+Se cumple una antes de pasar a la siguiente («Come un kiwi», «Un vaso de agua al despertar 3 días», «Prepara la Vinagreta de la Casa»…).
+Se puede **saltar**: el desafío vuelve al final de la fila y no da XP. Nada de contar calorías ni dietas.
+Reemplaza al hábito «1 % mejor» de v1.28 (su XP y sus días se conservan: ver más abajo).
 
-- Datos: `docs/data/habits.js` (`HABITS`: emoji, título, una oración `why`, tres ideas `how`, fuente `src`).
-- Lógica pura: `docs/js/habits.js` (`habitOf`, `toggleToday`, `mastery`, `moveTo`, `habitXP`, `proteinG`).
-- Estado por perfil: `profile.habit = { cur, since, log: { 'AAAA-MM-DD': idHábito }, done: [{ id, date, mastered }] }`.
-- UI: tarjeta en Inicio bajo «Te toca hoy» (emoji, «1 % mejor · hábito N de 12», título, la oración, 7 puntos y «Hoy lo hice»);
-  hoja con cómo hacerlo fácil, avance de 14 días, «Sumar el siguiente» y el camino completo (se puede elegir otro).
-  Se apaga en Ajustes → Alimentación (`settings.foodTips`).
-- XP: +5 por día marcado, +40 cuando un hábito se vuelve tuyo (se suman en `ledgerOf`, fuera de `xpLedger`).
+- Datos: `docs/data/food.js`
+  - `ZONES` (13 zonas del cuerpo con emoji y coordenadas sobre la vista de frente del mapa muscular: x −100..100, y 0..420),
+  - `FOODS` (alimentos con `b: {zona: qué hace}` en frases cortas y prudentes),
+  - `CHALLENGES` (61, en orden: `id, e, title, why, target, foods[], how[3]`, `t:'recipe'` + `recipe`/`pair`/`guide` para recetas),
+  - `RECIPE_NAMES` (solo el nombre de las recetas que usan los desafíos: el contenido está en el recetario privado).
+- Lógica pura: `docs/js/food.js` (`foodOf`, `tick`, `undo`, `skip`, `restart`, `pathOf`, `benefitsOf`, `foodXP`, `foodEvents`, `foodStats`, `proteinG`).
+- Estado por perfil (se crea al primer uso, sin migración):
+  `profile.food = { queue, prog: {id: [días]}, done: [{id, date, round}], skips: {id: n}, last: {id, date}, round, noGluten }`.
+  El actual es `queue[0]`; un toque por día suma un día; al llegar a `target` se cumple, pasa al siguiente y se puede «Deshacer» ese mismo día.
+- UI
+  - **Inicio**: tarjeta bajo los círculos de la semana (emoji, «Desafío N de 61», título, la oración, puntos si son varios días y un botón ✓ redondo).
+  - **Hoja** (pila de vistas con «Atrás»): el desafío, «Saltar por ahora», la receta y su aderezo, «Cómo hacerlo»,
+    **«Qué hace en tu cuerpo»** (el cuerpo de frente con un pin por zona; tocar un pin resalta su explicación), «El camino» y el recetario.
+  - **Historial → Actividad**: tarjeta «Alimentación» (desafíos, días marcados, recetas, XP y la lista de cumplidos).
+  - **Ajustes → Alimentación**: mostrar en Inicio (`settings.foodTips`), «Sin gluten» por perfil, importar / eliminar el recetario.
+- XP (`ledgerOf` y la tendencia de XP): +5 por día marcado, +30 por desafío cumplido, +50 si es una receta.
+  El hábito de v1.28 (`profile.habit`) sigue sumando +5 por día y +40 por hábito hecho tuyo, y sus días cuentan para los logros.
+- Logros (`progress.js`, con `statsOf(…, extra = foodStats(perfil))`): Primer bocado, 7 y 30 días, 5/10/25 desafíos,
+  primera receta, 5 recetas y «Todo el camino». Al deshacer, se retiran los de hoy que ya no se cumplen.
 
-## Orden y evidencia (para mujer adulta que entrena fuerza, objetivo bajar grasa y ganar músculo)
-| # | Hábito | Por qué | Fuente |
-|---|---|---|---|
-| 1 | 💧 Agua antes de cada comida | 500 ml antes de comer: ~2 kg más de pérdida en 12 semanas | Dennis et al., Obesity 2010 |
-| 2 | 🍳 Proteína en el desayuno | Menos hambre y picoteo por la tarde | Leidy et al., Am J Clin Nutr 2013 |
-| 3 | 🥗 Medio plato de verduras | Baja la densidad energética sin comer menos volumen | Rolls et al., J Am Diet Assoc 2004 |
-| 4 | 🍗 Proteína en cada comida | ~1,6 g/kg/día maximiza la ganancia de masa magra con fuerza | Morton et al., Br J Sports Med 2018 |
-| 5 | 🫖 Bebidas sin azúcar | Las calorías líquidas no se compensan con menos comida | Malik et al., Am J Clin Nutr 2013 |
-| 6 | 🥜 Colación preparada | Planificar evita llegar con hambre extrema | Guías alimentarias para Chile |
-| 7 | 🍓 Fruta de postre | Dulce con fibra y menos energía | Guías alimentarias para Chile |
-| 8 | 🐢 Comer sin pantalla | Comer distraída aumenta lo que se come | Robinson et al., Am J Clin Nutr 2013 |
-| 9 | 🫘 Legumbres 2×/semana | Proteína + fibra; pequeña baja de peso en meta-análisis | Kim et al., Am J Clin Nutr 2016 |
-| 10 | 😴 Dormir 7–8 h | Con 5,5 h, al hacer dieta se pierde más masa magra y menos grasa | Nedeltcheva et al., Ann Intern Med 2010 |
-| 11 | 🍲 Menos ultraprocesados | +~500 kcal/día sin notarlo con dieta ultraprocesada | Hall et al., Cell Metab 2019 |
-| 12 | 🍽️ Plato equilibrado | Regla visual que integra todo lo anterior | Guías alimentarias para Chile |
+## Sin gluten
+Anita come de todo, pero el gluten le da dolor de guata y estreñimiento. Todos los desafíos son sin gluten por diseño
+(avena solo certificada, carbohidratos: arroz, papa, quinoa, camote). «Sin gluten» (por perfil; activado por defecto si el
+perfil se llama Anita) filtra el recetario a las recetas marcadas SG. La hoja recuerda descartar celiaquía con el médico
+**antes** de dejar el gluten del todo (el examen requiere estar comiéndolo).
+Para el estreñimiento: kiwi (2 al día: Chey et al., Am J Gastroenterol 2021), chía/linaza, legumbres, agua y verduras aparecen temprano.
 
-Formación de hábitos: la mediana para que algo sea automático son ~66 días (Lally et al., Eur J Soc Psychol 2010);
-10 de 14 días es la señal para *sumar* el siguiente, no para dejar el anterior.
-Son consejos generales; la hoja lo dice y sugiere un nutricionista ante condiciones de salud.
+## Recetario privado (no está en este repo)
+Los dos libros que compartió Anita («50 Deliciosas Ensaladas en Frasco» y «35 Aderezos Caseros») tienen derechos de autor,
+así que **nunca** se suben a este repositorio público (regla 5 de CLAUDE.md; `.gitignore` bloquea `recetario*.json`).
+- Se extrajeron al pie de la letra (texto + foto de cada receta, guías y aviso legal) a un archivo JSON
+  (`format: 'ptw-recetario'`, `books[]`, `recipes[]` con `id` e01–e60 / a01–a35, `section`, `name`, `tags`, `nutrition`, `meta`,
+  `ingHead`, `ingredients[]`, `howHead`, `how`, `note?`, `img` data-URI webp). ~6,6 MB.
+- Se envía al teléfono y se importa una vez (Ajustes → Alimentación → Importar recetario, o desde la hoja del desafío).
+  Vive solo en IndexedDB de ese dispositivo (`docs/js/recipes.js`); el estado guarda solo un resumen (`settings.recipePack`).
+- Los desafíos de receta funcionan sin el archivo (muestran el nombre y piden importarlo para ver la receta).
+
+## Orden (resumen)
+Fáciles primero (kiwi, agua, huevos, frutillas de temporada, palta, yogur griego), luego proteína y fibra, y una receta
+cada 3–4 desafíos (Ranch de Yogur Griego, César con Pollo, Vinagreta de la Casa, Niçoise de Atún…), terminando con
+meal prep, plato equilibrado 5 días, almuerzo casero y «una semana de frascos».
+
+## Fuentes
+Guías Alimentarias para Chile (MINSAL); Harvard T.H. Chan «Healthy Eating Plate»; ISSN Position Stand: protein and exercise (2017,
+1,6 g/kg); Morton et al., Br J Sports Med 2018; Chey et al., Am J Gastroenterol 2021 (kiwi); EFSA (agua, 2010);
+Leidy et al. 2013 (proteína al desayuno); Hall et al., Cell Metab 2019 (ultraprocesados); Robinson et al. 2013 (comer sin pantalla).
+Son metas generales; la hoja sugiere un nutricionista ante condiciones de salud.

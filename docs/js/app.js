@@ -17,8 +17,9 @@ import { sessionEffect, entryEffect, weekEffect, effectLabel, effortFactor, EFFO
 import { available as photosAvailable, putPhoto, getPhoto, deletePhoto, prune as prunePhotos } from './photos.js';
 import { composeCard } from './card.js';
 import { propose, stillValid, applyTo } from './rotation.js';
-import { HABITS, HABIT_BY_ID } from '../data/habits.js';
-import { habitOf, habitText, checkedOn, lastDays, mastery, toggleToday, moveTo, indexOf as habitIndex, habitXP, MASTER_DAYS, WINDOW, XP_DAY, XP_MASTER } from './habits.js';
+import { CHALLENGES, RECIPE_NAMES } from '../data/food.js';
+import { foodOf, current, daysOf, tickedToday, justDone, position, foodText, tick as foodTickFn, undo as foodUndoFn, skip as foodSkipFn, restart as foodRestartFn, pathOf, foodXP, foodEvents, foodStats, benefitsOf, XP_TICK, XP_DONE, XP_RECIPE } from './food.js';
+import { loadPack, savePack, deletePack, packNow, packSummary } from './recipes.js';
 import { xpLedger, levelOf, LEVELS, XP_RULES, challengeFor, challengeProgress, gearState, gearNow } from './levels.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -27,7 +28,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.28';
+const APP_VERSION = '1.29';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -306,7 +307,7 @@ function novHTML(p, where) {
 }
 
 // ───────────────────────── niveles y XP (v1.27)
-const ledgerOf = (pid, extra = null) => { const L = xpLedger(extra ? [...profEntries(pid), extra] : profEntries(pid), pid, goalOf(pid)); L.habit = habitXP(store.profile(pid)); L.total += L.habit; return L; };
+const ledgerOf = (pid, extra = null) => { const L = xpLedger(extra ? [...profEntries(pid), extra] : profEntries(pid), pid, goalOf(pid)); L.food = foodXP(store.profile(pid)); L.total += L.food; return L; };
 const levelNow = pid => levelOf(ledgerOf(pid).total);
 const lvlBadge = (n, cls = '') => `<span class="lvl-badge ${cls}" aria-hidden="true">${n}</span>`;
 // mensaje de «coach»: la app atenta a cómo va la semana, la racha y el nivel (uno solo, el más útil)
@@ -337,42 +338,160 @@ function levelSheetHTML(pid) {
   const gearRows = gear.map(g => `<div class="row gear ${g.owned ? 'own' : ''} ${g.unlocked ? '' : 'locked'}"><span class="rt"><span class="rtt">${esc(g.name)}</span><span class="rts">${g.unlocked ? esc(g.why) : `Se recomienda desde el nivel ${g.lvl}`}</span></span>${g.owned ? `<span class="lv-ok">${I.check}</span>` : g.unlocked ? `<button class="btn tinted small" data-a="gearHave" data-id="${pr.id}" data-g="${g.id}">Ya lo tengo</button>` : `<span class="muted">Nv ${g.lvl}</span>`}</div>`).join('');
   return `<div class="sheet-head"><span></span><h2>Tu nivel</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body lvl-sheet">
     <div class="lvl-hero">${lvlBadge(L.n, 'xl')}<p class="lvl-k">Nivel ${L.n}</p><h3>${esc(L.name)}</h3><p class="lvl-tag">${esc(L.tag)}</p>
-      <div class="lvl-bar big"><i style="width:${Math.round(L.frac * 100)}%"></i></div><p class="lvl-sub">${L.total.toLocaleString('es')} XP${L.next ? ` · ${L.toNext} para «${esc(L.next.name)}»` : ''}</p></div>
+      <div class="lvl-bar big"><i style="width:${Math.round(L.frac * 100)}%"></i></div><p class="lvl-sub">${L.total.toLocaleString('es')} XP${L.next ? ` · ${L.toNext} para «${esc(L.next.name)}»` : ''}</p>${(c => c ? `<p class="coach">${esc(c)}</p>` : '')(coachLine(pid))}</div>
     ${group([`<div class="row ch ${ch.done ? 'done' : ''}"><span class="rt"><span class="rtt">${esc(ch.text)}</span><span class="rts">${ch.done ? `¡Cumplido! +${R.challenge} XP` : `Vas ${ch.cur} de ${ch.target} · +${R.challenge} XP al cumplirlo · cambia el lunes`}</span></span><span class="ch-ring">${ringSvg(Math.min(1, ch.cur / ch.target), 40, 5)}</span></div>`], { header: 'Reto de la semana' })}
     ${now ? group([`<div class="row stack gear-now"><span class="rt"><span class="rtt">${esc(now.name)}</span><span class="rts">${esc(now.why)}</span></span><button class="btn tinted small" data-a="gearHave" data-id="${pr.id}" data-g="${now.id}">Ya lo tengo</button></div>`], { header: 'Tu próximo equipo', footer: 'A medida que subes de nivel, la app te pide un poco más: con más peso, los mismos ejercicios vuelven a hacer efecto.' }) : ''}
-    ${group([row({ title: 'Cómo se gana XP', sub: `Sesión completa: ${R.session} + ${R.perMin} por minuto · probar la novedad: +${R.novelty} · anotar cómo te sentiste: +${R.effort} · primera de la semana: +${R.firstOfWeek} · cumplir tu meta semanal: +${R.goalMet} · reto: +${R.challenge} · hábito de alimentación: +${XP_DAY} por día y +${XP_MASTER} cuando se vuelve tuyo. Actividades: por minuto según la intensidad.` }), row({ title: 'La racha multiplica', sub: `Cada semana seguida con ejercicio suma +5 % a todo tu XP (hasta +50 %).${mult ? ` Ahora tienes +${mult} %.` : ''}` })], { header: 'XP' })}
+    ${group([row({ title: 'Cómo se gana XP', sub: `Sesión completa: ${R.session} + ${R.perMin} por minuto · probar la novedad: +${R.novelty} · anotar cómo te sentiste: +${R.effort} · primera de la semana: +${R.firstOfWeek} · cumplir tu meta semanal: +${R.goalMet} · reto: +${R.challenge} · desafío de alimentación: +${XP_TICK} por día marcado y +${XP_DONE} al cumplirlo (+${XP_RECIPE} si es una receta). Actividades: por minuto según la intensidad.` }), row({ title: 'La racha multiplica', sub: `Cada semana seguida con ejercicio suma +5 % a todo tu XP (hasta +50 %).${mult ? ` Ahora tienes +${mult} %.` : ''}` })], { header: 'XP' })}
     <h3 class="gh">Niveles</h3><div class="group lv-list">${lvls}</div>
     <h3 class="gh">Equipo por nivel</h3><div class="group">${gearRows}</div>
     <button class="btn tinted big" data-a="achOpen" data-id="${pr.id}">${I.sparkle}Ver logros</button></div>`;
 }
 
 
-// ───────────────────────── hábito de alimentación «1 % mejor» (v1.28): un solo foco a la vez
-const hbDots = (days) => days.map(d => `<i class="${d.on ? 'on' : ''} ${d.today ? 'td' : ''} ${d.before ? 'pre' : ''}"></i>`).join('');
-function habitCardHTML(pid) {
-  if (set().foodTips === false) return '';
-  const pr = store.profile(pid), h = habitOf(pr), H = HABIT_BY_ID[h.cur], now = today(), on = checkedOn(h, now), m = mastery(h, now), n = habitIndex(h.cur) + 1;
-  const act = m.ready
-    ? `<button class="btn tinted small hb-next" data-a="habitOpen">${I.sparkle}¡Ya es tuyo! Siguiente</button>`
-    : `<button class="hb-check ${on ? 'on' : ''}" data-a="habitCheck" data-id="${pr.id}" aria-pressed="${on}">${I.check}<span>${on ? 'Hecho hoy' : 'Hoy lo hice'}</span></button>`;
-  return `<div class="card habit"><button class="hb-main" data-a="habitOpen" aria-label="Hábito de alimentación: ${esc(H.title)}. Ver detalles"><span class="hb-emoji" aria-hidden="true">${H.emoji}</span><span class="hb-tx"><small>1 % mejor · hábito ${n} de ${HABITS.length}</small><b>${esc(H.title)}</b><em>${esc(habitText(H.why, pr))}</em></span></button>
-    <div class="hb-foot"><span class="hb-dots" role="img" aria-label="Últimos 7 días: ${lastDays(h, now, 7).filter(d => d.on).length} marcados">${hbDots(lastDays(h, now, 7))}</span>${act}</div></div>`;
+// ───────────────────────── desafíos de alimentación (v1.29): uno a la vez y en orden, como los ejercicios de un plan
+// Hoja con «pila» de vistas (desafío → recetario → libro → receta / guía) y botón atrás dentro de la misma hoja.
+const foodOn = () => set().foodTips !== false;
+const tickDots = (n, of) => of > 1 ? `<span class="fd-dots" aria-hidden="true">${Array.from({ length: of }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>` : '';
+function foodCardHTML(pid) {
+  if (!foodOn()) return '';
+  const pr = store.profile(pid), f = foodOf(pr), c = current(f), now = today(), jd = justDone(f, now);
+  const done = jd ? `<p class="fd-done">${I.check}<span>Cumpliste «${esc(jd.title)}»</span><button class="fd-undo" data-a="foodUndo" data-id="${pr.id}">Deshacer</button></p>` : '';
+  if (!c) return `<div class="card food"><button class="fd-main" data-a="foodOpen"><span class="fd-em" aria-hidden="true">🏆</span><span class="fd-tx"><small>Alimentación</small><b>¡Completaste todos los desafíos!</b><em>Toca para empezar otra vuelta.</em></span></button>${done}</div>`;
+  const n = daysOf(f, c.id).length, on = tickedToday(f, now);
+  const meta = `Desafío ${position(f)} de ${CHALLENGES.length}`;
+  return `<div class="card food"><button class="fd-main" data-a="foodOpen" aria-label="Desafío de alimentación: ${esc(c.title)}. Ver detalles"><span class="fd-em" aria-hidden="true">${c.e}</span><span class="fd-tx"><small>${c.t === 'recipe' ? `${I.jar}` : ''}${meta}</small><b>${esc(foodText(c.title, pr))}</b><em>${esc(foodText(c.why, pr))}</em>${tickDots(n, c.target)}</span></button>
+    <button class="fd-check ${on ? 'on' : ''}" data-a="foodTick" data-id="${pr.id}" aria-pressed="${on}" aria-label="${on ? 'Hecho hoy. Tocar para desmarcar' : 'Hoy lo hice'}">${I.check}</button>${done}</div>`;
 }
-function habitSheetHTML(pid) {
-  const pr = store.profile(pid), h = habitOf(pr), H = HABIT_BY_ID[h.cur], now = today(), on = checkedOn(h, now), m = mastery(h, now), n = habitIndex(h.cur) + 1;
-  const path = HABITS.map(x => {
-    const own = h.done.some(d => d.id === x.id && d.mastered), cur = x.id === h.cur;
-    return `<button class="row hb-row ${cur ? 'cur' : ''}" data-a="habitPick" data-id="${pr.id}" data-h="${x.id}" ${cur ? 'disabled' : ''}><span class="hb-em" aria-hidden="true">${x.emoji}</span><span class="rt"><span class="rtt">${esc(x.title)}</span></span>${cur ? '<span class="pill">Ahora</span>' : own ? `<span class="lv-ok" aria-label="Ya es tuyo">${I.check}</span>` : ''}</button>`;
+
+// ilustración: el cuerpo de frente (mismo dibujo del mapa muscular, sin carga) con las zonas que el alimento ayuda
+function foodBodyHTML(ben, sel) {
+  injectMuscleMapCSS();
+  const svg = muscleMapSVG({}, { views: 'front', titles: false, style: false, gender: store.active.gender === 'm' ? 'm' : 'f' });
+  const pins = ben.map(b => `<button class="fb-pin ${sel === b.id ? 'on' : ''}" data-a="foodZone" data-z="${b.id}" style="left:${((100 + b.zone.x) / 2).toFixed(1)}%;top:${(b.zone.y / 420 * 100).toFixed(1)}%" aria-label="${esc(b.zone.name)}">${b.zone.e}</button>`).join('');
+  const list = ben.map(b => `<div class="fb-z ${sel === b.id ? 'on' : ''}" data-z="${b.id}"><p class="fb-zh"><span aria-hidden="true">${b.zone.e}</span>${esc(b.zone.name)}</p>${b.items.map(x => `<p class="fb-it"><span aria-hidden="true">${x.food.e}</span><span>${esc(x.text)}</span></p>`).join('')}</div>`).join('');
+  return `<div class="fb"><div class="fb-fig" role="img" aria-label="Zonas del cuerpo: ${esc(ben.map(b => b.zone.name).join(', '))}"><div class="fb-body">${svg}${pins}</div></div><div class="fb-list">${list}</div></div>`;
+}
+
+const recipeName = id => { const p = packNow(), r = p && p.recipes.find(x => x.id === id); return r ? r.name : (RECIPE_NAMES[id] || id); };
+function foodSheetHTML(pid) {
+  const pr = store.profile(pid), f = foodOf(pr), c = current(f), now = today(), jd = justDone(f, now), hasPack = !!set().recipePack;
+  const head = `<div class="sheet-head"><span></span><h2>Alimentación</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div>`;
+  const doneBan = jd ? `<div class="fd-ban">${I.check}<span>Cumpliste «${esc(jd.title)}» · +${jd.t === 'recipe' ? XP_RECIPE : XP_DONE} XP</span><button class="fd-undo" data-a="foodUndo" data-id="${pr.id}">Deshacer</button></div>` : '';
+  const recRow = row({ icon: `<span class="ri-ms">${I.jar}</span>`, title: 'Recetario', sub: hasPack ? `${set().recipePack.n} recetas en este teléfono` : 'Importa tus recetas para verlas aquí', chev: true, a: 'fsGo', data: 'data-v="lib"' });
+  if (!c) return `${head}<div class="sheet-body fd-sheet">${doneBan}<div class="fd-hero"><span class="fd-em xl" aria-hidden="true">🏆</span><h3>¡Completaste todos los desafíos!</h3><p class="fd-why">${f.done.length} desafíos cumplidos. Puedes empezar otra vuelta: el XP y los logros se quedan.</p></div>
+    <button class="btn primary big" data-a="foodRestart" data-id="${pr.id}">${I.loop}Empezar otra vuelta</button>${group([recRow])}</div>`;
+  const n = daysOf(f, c.id).length, on = tickedToday(f, now), ben = benefitsOf(c), xp = c.t === 'recipe' ? XP_RECIPE : XP_DONE;
+  const recBtns = [
+    ...(c.recipe ? [row({ icon: `<span class="ri-ms">${I.jar}</span>`, title: `Ver receta: ${esc(recipeName(c.recipe))}`, sub: hasPack ? '' : 'Importa tu recetario en Ajustes → Alimentación', chev: hasPack, a: hasPack ? 'fsGo' : 'fsGo', data: hasPack ? `data-v="rec" data-id="${c.recipe}"` : 'data-v="lib"' })] : []),
+    ...(c.pair ? [row({ icon: `<span class="ri-ms">${I.jar}</span>`, title: `Su aderezo: ${esc(recipeName(c.pair))}`, chev: hasPack, a: 'fsGo', data: hasPack ? `data-v="rec" data-id="${c.pair}"` : 'data-v="lib"' })] : []),
+    ...(c.guide ? [row({ icon: `<span class="ri-ms">${I.info}</span>`, title: 'Guía: Antes de empezar', chev: true, a: 'fsGo', data: hasPack ? `data-v="guide" data-book="${c.guide}" data-i="0"` : 'data-v="lib"' })] : []),
+  ];
+  const path = pathOf(f), ci = Math.max(0, path.findIndex(x => x.cur)), shown = ui.foodPathAll ? path : path.slice(Math.max(0, ci - 2), ci + 4);
+  const pathRows = shown.map(x => `<div class="row fd-pr ${x.cur ? 'cur' : ''} ${x.done ? 'done' : ''}"><span class="fd-pe" aria-hidden="true">${x.c.e}</span><span class="rt"><span class="rtt">${esc(foodText(x.c.title, pr))}</span>${x.done ? `<span class="rts">Cumplido · ${dShort(x.done)}</span>` : x.skipped ? `<span class="rts">Saltado${x.days ? ` · ${x.days}/${x.c.target}` : ''}</span>` : ''}</span>${x.cur ? '<span class="pill">Ahora</span>' : x.done ? `<span class="lv-ok">${I.check}</span>` : ''}</div>`).join('');
+  return `${head}<div class="sheet-body fd-sheet">${doneBan}
+    <div class="fd-hero"><span class="fd-em xl" aria-hidden="true">${c.e}</span><p class="lvl-k">Desafío ${position(f)} de ${CHALLENGES.length}${c.t === 'recipe' ? ' · receta' : ''}</p><h3>${esc(foodText(c.title, pr))}</h3><p class="fd-why">${esc(foodText(c.why, pr))}</p>
+      ${c.target > 1 ? `<p class="fd-goal">${tickDots(n, c.target)}<span>${n} de ${c.target} días · un toque por día</span></p>` : ''}</div>
+    <div class="hb-btns"><button class="btn ${on ? 'tinted' : 'primary'} big" data-a="foodTick" data-id="${pr.id}">${I.check}${on ? 'Hecho hoy' : c.target > 1 ? 'Hoy lo hice' : '¡Lo hice!'}</button>
+      ${f.queue.length > 1 ? `<button class="btn plain" data-a="foodSkip" data-id="${pr.id}">Saltar por ahora</button>` : ''}</div>
+    ${recBtns.length ? group(recBtns) : ''}
+    ${group(c.how.map(t => `<div class="row hb-how"><span class="hb-bul">${I.check}</span><span class="rt"><span class="rtt">${esc(foodText(t, pr))}</span></span></div>`), { header: 'Cómo hacerlo', footer: `+${XP_TICK} XP cada día que lo marcas y +${xp} al cumplirlo. Saltar lo deja para el final, sin XP.` })}
+    ${ben.length ? `<h3 class="gh">Qué hace en tu cuerpo</h3><div class="group fb-g">${foodBodyHTML(ben, ui.foodZone)}</div>` : ''}
+    <h3 class="gh">El camino · ${f.done.filter(d => (d.round || 1) === f.round).length} de ${CHALLENGES.length}</h3><div class="group">${pathRows}<button class="row fd-more" data-a="foodPathAll">${ui.foodPathAll ? 'Ver menos' : `Ver los ${CHALLENGES.length}`}</button></div>
+    ${group([recRow, row({ title: 'Sin gluten', sub: `Recetario y consejos${S().profiles.length > 1 ? ' · ' + esc(pr.name) : ''}`, right: toggle('food:noGluten', f.noGluten, `data-id="${pr.id}"`) })], { footer: 'Todos los desafíos son sin gluten. Si el gluten te cae mal, vale la pena descartar celiaquía con tu médico antes de dejarlo del todo: el examen necesita que lo sigas comiendo.' })}
+    <p class="gf">Son metas generales para comer un poco mejor, no un plan médico ni una dieta. Si tienes una condición de salud, consulta con un nutricionista. Fuentes: Guías Alimentarias para Chile (MINSAL), Harvard «Healthy Eating Plate», ISSN (proteína y ejercicio).</p></div>`;
+}
+
+// ── recetario (privado, en IndexedDB de este teléfono)
+const TAG_TXT = { SG: 'Sin gluten', SL: 'Sin lácteos', V: 'Vegetariana', VG: 'Vegana', AP: 'Alta en proteína' };
+const tagChips = tags => (tags || []).map(t => { const k = t.split(' ')[0]; return `<span class="rc-tag ${k === 'SG' ? 'sg' : ''}">${esc(TAG_TXT[k] ? TAG_TXT[k] + (t.includes('opcional') ? ' (opcional)' : '') : t)}</span>`; }).join('');
+const recipeOk = (r, ng) => !ng || (r.tags || []).some(t => t === 'SG' || t.startsWith('SG '));
+const fsHead = (title, back = true) => `<div class="sheet-head">${back ? `<button class="navbtn back" data-a="fsBack" aria-label="Atrás">${I.chevL}Atrás</button>` : '<span></span>'}<h2>${esc(title)}</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div>`;
+const blocksHTML = bl => (bl || []).map(b => b.t === 'step' ? `<div class="rc-step"><span>${b.n}</span><p><b>${esc(b.b || '')}</b> ${esc(b.x || '')}</p></div>` : b.t === 'card' ? `<div class="rc-card"><b>${esc(b.b || '')}</b><p>${esc(b.x || '')}</p></div>` : b.t === 'note' ? `<div class="rc-note">${b.b ? `<b>${esc(b.b)}</b> ` : ''}${esc(b.x || '')}</div>` : `<p class="rc-p">${b.b ? `<b>${esc(b.b)}</b> ` : ''}${esc(b.x || '')}</p>`).join('');
+const fileBtn = (label, cls = 'btn primary big') => `<label class="${cls} file-btn">${I.download}${label}<input type="file" accept=".json,application/json" data-in="recipeFile" hidden></label>`;
+function recLibHTML(back) {
+  const p = packNow(), ng = foodOf(store.active).noGluten;
+  if (!set().recipePack) return `${fsHead('Recetario', back)}<div class="sheet-body rc-sheet"><div class="fd-hero"><span class="fd-em xl" aria-hidden="true">🫙</span><h3>Tu recetario</h3><p class="fd-why">Las recetas de tus libros (ensaladas en frasco y aderezos) se guardan solo en este teléfono. Abre el archivo del recetario que te enviaron.</p></div>${fileBtn('Importar recetario')}<p class="gf center">El archivo se llama «recetario-anita.json». Si lo recibiste por WhatsApp o correo, primero guárdalo en Archivos.</p></div>`;
+  if (!p) return `${fsHead('Recetario', back)}<div class="sheet-body rc-sheet"><p class="gf center">Cargando…</p></div>`;
+  const books = p.books.map(b => `<button class="rc-book" data-a="fsGo" data-v="book" data-id="${esc(b.id)}">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : ''}<span><b>${esc(b.title)}</b><em>${p.recipes.filter(r => r.book === b.id && recipeOk(r, ng)).length} recetas${ng ? ' sin gluten' : ''}</em></span><span class="chev">${I.chevR}</span></button>`).join('');
+  return `${fsHead('Recetario', back)}<div class="sheet-body rc-sheet"><div class="rc-books">${books}</div>
+    ${group([row({ title: 'Solo sin gluten', sub: 'Oculta las recetas con gluten', right: toggle('food:noGluten', ng, `data-id="${store.active.id}"`) })])}
+    <p class="gf center">Guardado solo en este teléfono · ${p.recipes.length} recetas</p></div>`;
+}
+function recBookHTML(id) {
+  const p = packNow(), b = p && p.books.find(x => x.id === id); if (!b) return recLibHTML(true);
+  const ng = foodOf(store.active).noGluten, list = p.recipes.filter(r => r.book === id);
+  const guide = (b.guide || []).map((g, i) => row({ icon: `<span class="ri-ms">${I.info}</span>`, title: esc(g.title), chev: true, a: 'fsGo', data: `data-v="guide" data-book="${esc(id)}" data-i="${i}"` }));
+  if (b.notice) guide.push(row({ icon: `<span class="ri-ms">${I.info}</span>`, title: esc(b.notice.title || 'Aviso'), chev: true, a: 'fsGo', data: `data-v="guide" data-book="${esc(id)}" data-i="notice"` }));
+  const secs = (b.sections || []).map(s => {
+    const rs = list.filter(r => r.section === s && recipeOk(r, ng)); if (!rs.length) return '';
+    return group(rs.map(r => `<button class="row rc-row" data-a="fsGo" data-v="rec" data-id="${r.id}">${r.img ? `<img class="rc-th" src="${r.img}" alt="" loading="lazy">` : ''}<span class="rt"><span class="rtt">${esc(r.name)}</span><span class="rts">${esc((r.nutrition || '').replace(/^por 3 cdas\.: /, '').split(' · ').slice(0, 2).join(' · '))}</span></span><span class="chev">${I.chevR}</span></button>`), { header: esc(s) });
   }).join('');
-  return `<div class="sheet-head"><span></span><h2>1 % mejor</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body hb-sheet">
-    <div class="hb-hero"><span class="hb-emoji xl" aria-hidden="true">${H.emoji}</span><p class="lvl-k">Hábito ${n} de ${HABITS.length}</p><h3>${esc(H.title)}</h3><p class="hb-why">${esc(habitText(H.why, pr))}</p></div>
-    <div class="hb-btns"><button class="btn ${on ? 'tinted' : 'primary'} big" data-a="habitCheck" data-id="${pr.id}">${I.check}${on ? 'Hecho hoy' : 'Hoy lo hice'}</button>${m.ready ? `<button class="btn tinted big" data-a="habitNext" data-id="${pr.id}">${I.sparkle}Sumar el siguiente</button>` : ''}</div>
-    ${group(H.how.map(t => `<div class="row hb-how"><span class="hb-bul">${I.check}</span><span class="rt"><span class="rtt">${esc(habitText(t, pr))}</span></span></div>`), { header: 'Cómo hacerlo fácil' })}
-    ${group([`<div class="row stack hb-prog"><div class="hb-strip" role="img" aria-label="${m.days} de ${MASTER_DAYS} días">${hbDots(lastDays(h, now, WINDOW))}</div><p>${m.ready ? '¡Ya es parte de ti! Cuando quieras, suma el siguiente.' : `${m.days} de ${MASTER_DAYS} días en las últimas 2 semanas para hacerlo tuyo`}</p></div>`], { header: 'Tu avance', footer: `+${XP_DAY} XP cada día que lo marcas y +${XP_MASTER} cuando se vuelve tuyo.` })}
-    <h3 class="gh">El camino</h3><div class="group">${path}</div>
-    <p class="gf">La idea del 1 %: un cambio pequeño a la vez, hasta que sale solo; recién ahí, el siguiente. Son consejos generales: si tienes una condición de salud o quieres un plan a tu medida, consulta con un nutricionista. Fuente: ${esc(H.src)}.</p></div>`;
+  const hidden = list.filter(r => !recipeOk(r, ng)).length;
+  return `${fsHead(b.title.replace(/^\d+\s+(Deliciosas\s+)?/, ''), true)}<div class="sheet-body rc-sheet">${b.cover ? `<img class="rc-cover" src="${b.cover}" alt="">` : ''}${b.subtitle ? `<p class="gf center">${esc(b.subtitle)}</p>` : ''}
+    ${guide.length ? group(guide, { header: 'Guía' }) : ''}${secs}${hidden ? `<p class="gf center">${hidden} ${hidden === 1 ? 'receta oculta' : 'recetas ocultas'} por tener gluten.</p>` : ''}</div>`;
 }
-const habitRefresh = pid => { if ($('#sheet-layer .hb-sheet')) refreshSheet(habitSheetHTML(pid)); render(); };
+function recipeHTML(id) {
+  const p = packNow(), r = p && p.recipes.find(x => x.id === id); if (!r) return recLibHTML(true);
+  return `${fsHead(r.book === 'aderezos' ? 'Aderezo' : 'Ensalada', true)}<div class="sheet-body rc-sheet rc-rec"><div class="rc-top">${r.img ? `<img class="rc-side" src="${r.img}" alt="${esc(r.name)}">` : ''}<div class="rc-head">
+    <p class="lvl-k">${esc(r.section)}</p><h3 class="rc-title">${esc(r.name)}</h3><div class="rc-tags">${tagChips(r.tags)}</div>
+    ${r.nutrition ? `<p class="rc-nut">${esc(r.nutrition)}</p>` : ''}${r.meta ? `<p class="rc-meta">${esc(r.meta)}</p>` : ''}</div></div>
+    ${group(r.ingredients.map(t => `<div class="row rc-ing"><span class="rc-b"></span><span class="rt"><span class="rtt">${esc(t)}</span></span></div>`), { header: esc(r.ingHead || 'Ingredientes') })}
+    <h3 class="gh">${esc(r.howHead || 'Cómo se hace')}</h3><div class="group rc-how"><p>${esc(r.how || '')}</p>${r.note ? `<p class="rc-noteline">${esc(r.note)}</p>` : ''}</div></div>`;
+}
+function recGuideHTML(bookId, i) {
+  const p = packNow(), b = p && p.books.find(x => x.id === bookId); if (!b) return recLibHTML(true);
+  const g = i === 'notice' ? b.notice : (b.guide || [])[+i]; if (!g) return recBookHTML(bookId);
+  return `${fsHead(g.title, true)}<div class="sheet-body rc-sheet rc-guide">${g.img ? `<img class="rc-float" src="${g.img}" alt="">` : ''}${blocksHTML(g.blocks)}</div>`;
+}
+// pila de vistas de la hoja de alimentación
+function fsHTML() {
+  const st = ui.fs || [{ v: 'food' }], top = st[st.length - 1], back = st.length > 1;
+  if (top.v === 'lib') return recLibHTML(back);
+  if (top.v === 'book') return recBookHTML(top.id);
+  if (top.v === 'rec') return recipeHTML(top.id);
+  if (top.v === 'guide') return recGuideHTML(top.book, top.i);
+  return foodSheetHTML(store.active.id);
+}
+function fsShow(first) {
+  const html = fsHTML();
+  if (first || !$('#sheet-layer.show .sheet.fd-layer')) openSheet(html, { cls: 'tall fd-layer' }); else { refreshSheet(html); const sh = $('#sheet-layer .sheet'); if (sh && !first) sh.scrollTop = 0; }
+  const top = (ui.fs || [])[ui.fs.length - 1];
+  if (top && top.v !== 'food' && set().recipePack && !packNow()) loadPack().then(p => { if (!p) { delete set().recipePack; store.save(); } if ($('#sheet-layer.show .sheet.fd-layer')) refreshSheet(fsHTML()); });
+}
+const foodRefresh = () => { if ($('#sheet-layer.show .sheet.fd-layer') && (ui.fs || []).slice(-1)[0].v === 'food') refreshSheet(fsHTML()); render(); };
+// Historial → Actividad: tarjeta de alimentación y su hoja (desafíos cumplidos, días marcados, recetas, XP)
+function foodHistHTML(pr) {
+  if (!foodOn() && !pr.food) return '';
+  const st = foodStats(pr), c = pr.food ? current(foodOf(pr)) : null;
+  return `<button class="card ach-card" data-a="foodHistOpen" data-id="${pr.id}"><span class="ach-ic leaf">${I.leaf}</span><span class="rt"><span class="rtt">Alimentación · ${st.foodDone} ${st.foodDone === 1 ? 'desafío cumplido' : 'desafíos cumplidos'}</span><span class="rts">${st.foodDays} ${st.foodDays === 1 ? 'día marcado' : 'días marcados'}${st.foodRecipes ? ` · ${st.foodRecipes} ${st.foodRecipes === 1 ? 'receta' : 'recetas'}` : ''}${c ? ` · Ahora: ${esc(foodText(c.title, pr))}` : ''}</span></span><span class="chev">${I.chevR}</span></button>`;
+}
+function foodHistSheetHTML(pid) {
+  const pr = store.profile(pid), f = foodOf(pr), st = foodStats(pr), xp = foodXP(pr);
+  const done = [...f.done].sort((x, y) => (x.date < y.date ? 1 : -1)).map(d => { const c = CHALLENGES.find(x => x.id === d.id); return c ? row({ icon: `<span class="fd-pe">${c.e}</span>`, title: esc(foodText(c.title, pr)), sub: c.t === 'recipe' ? 'Receta' : `${c.target} ${c.target === 1 ? 'vez' : 'días'}`, right: `<span class="muted">${dShort(d.date)}</span>` }) : ''; });
+  const skipped = Object.keys(f.skips).filter(id => !f.done.some(d => d.id === id)).length;
+  return `<div class="sheet-head"><span></span><h2>Alimentación</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">
+    <div class="stats"><div><b>${st.foodDone}</b><span>Desafíos</span></div><div><b>${st.foodDays}</b><span>Días</span></div><div><b>${st.foodRecipes}</b><span>Recetas</span></div><div><b>${xp.toLocaleString('es')}</b><span>XP</span></div></div>
+    ${pid === store.active.id ? `<button class="btn tinted big" data-a="foodOpen">${I.leaf}Ver el desafío de hoy</button>` : ''}
+    ${done.length ? group(done, { header: 'Cumplidos', footer: skipped ? `${skipped} ${skipped === 1 ? 'desafío saltado espera' : 'desafíos saltados esperan'} al final de la fila.` : '' }) : '<p class="gf center">Aún no hay desafíos cumplidos. El primero es fácil: un kiwi.</p>'}
+    ${pr.habit && Object.keys(pr.habit.log || {}).length ? `<p class="gf">Incluye ${Object.keys(pr.habit.log).length} días del hábito «1 % mejor» de la versión anterior.</p>` : ''}</div>`;
+}
+// logros de alimentación: se revisan al cumplir un desafío
+function foodMilestones(pid) {
+  const pr = store.profile(pid), have = pr.milestones || (pr.milestones = {});
+  const ids = newMilestones(profEntries(pid), pid, goalOf(pid), have, foodStats(pr));
+  ids.forEach(id => { have[id] = todayISO(); });
+  return ids.length ? MILESTONE_BY_ID[ids[ids.length - 1]] : null;
+}
+async function importRecipes(file) {
+  if (!file) return;
+  try {
+    toast('Importando recetario…', 6000);
+    const d = JSON.parse(await file.text()), p = await savePack(d);
+    set().recipePack = packSummary(p); store.save();
+    toast(`Listo: ${p.recipes.length} recetas guardadas en este teléfono`, 2600);
+    if ($('#sheet-layer.show .sheet.fd-layer')) refreshSheet(fsHTML()); render();
+  } catch (e) { toast(e instanceof SyntaxError ? 'Ese archivo no es un recetario válido' : (e.message || 'No se pudo importar'), 3200); }
+}
 
 // ── actividades registradas a mano (bicicleta, caminata…): cuentan para la meta, el calendario y los totales; no para la rotación ni el mapa muscular
 const actOf = x => ACTIVITY_BY_ID[x.activity] || ACTIVITY_BY_ID.otra;
@@ -421,11 +540,9 @@ const VIEWS = {
     const dateStr = now.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
     let html = '';
     if (!standalone() && !ui.dismissedInstall) html += `<div class="card install">${I.share}<div><b>Instala la app</b><p>Así tus datos no se borran. Toca <b>Compartir → Agregar a inicio</b>.</p></div><button class="iconbtn" data-a="dismissInstall" aria-label="Cerrar">${I.x}</button></div>`;
-    const left = Math.max(0, goal - week.length);
-    html += `<div class="card week"><div class="wk-top"><p class="wk-num"><b>${week.length}</b> de ${goal} esta semana</p><span class="wk-msg">${week.length >= goal ? '¡Meta cumplida!' : week.length ? `Te ${left === 1 ? 'falta 1' : `faltan ${left}`}` : 'Cuando quieras'}</span></div>
-      <div class="wk-bar" role="img" aria-label="${week.length} de ${goal} sesiones esta semana"><i style="width:${Math.min(100, Math.round(week.length / goal * 100))}%"></i></div>
-      <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}${(c => c ? `<p class="coach">${esc(c)}</p>` : '')(coachLine(s.activeProfile))}<button class="act-btn" data-a="actAdd" data-id="${s.activeProfile}">${I.plus}Registrar actividad</button></div>`;
-    html += levelCardHTML(s.activeProfile);
+    // semana: solo los círculos con la letra del día (lleno = entrenó); el detalle está en la racha y en Historial
+    html += `<div class="wk-dots" role="img" aria-label="Esta semana: ${trainedDays.size} ${trainedDays.size === 1 ? 'día' : 'días'} con ejercicio de ${goal} de tu meta">${DAYS.map((d, i) => `<span class="wd ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'td' : ''}">${d}</span>`).join('')}</div>`;
+    html += foodCardHTML(s.activeProfile);
     // oferta amable de recordatorios (una vez, tras la 2.ª sesión completa; se puede descartar para siempre)
     if (!s.settings.reminderOffer && !remOf(store.active).on && profEntries(s.activeProfile).filter(h => !h.partial).length >= 2) html += `<div class="card install offer">${I.bell}<div><b>¿Te recordamos entrenar?</b><p>Elige días y hora; aparece en tu Calendario con una alerta.</p><div class="offer-btns"><button class="btn tinted small" data-a="offerGo">Configurar</button><button class="btn plain small" data-a="offerNo">Ahora no</button></div></div><button class="iconbtn" data-a="offerNo" aria-label="Descartar">${I.x}</button></div>`;
     if (p) {
@@ -439,7 +556,6 @@ const VIEWS = {
         <button class="btn primary cta big" data-a="start" data-id="${p.id}">${I.play}Comenzar</button>
         <button class="btn plain" data-a="openPlan" data-id="${p.id}">Ver plan</button></div>`;
     }
-    html += habitCardHTML(s.activeProfile);
     html += group([row({ icon: `<span class="ri-sp">${spotifyBadge()}</span>`, title: 'Música', sub: 'Playlists de Spotify para entrenar', a: 'musicOpen', chev: true })], { cls: 'music-group' });
     const st = store.starred(), others = st.filter(pl => !p || pl.id !== p.id), arch = s.plans.filter(pl => !pl.starred && (!p || pl.id !== p.id));
     if (others.length) html += group(others.map(planRow), { header: 'Tus planes destacados' });
@@ -448,7 +564,7 @@ const VIEWS = {
     if (arch.length) html += `<div class="group archive"><button class="row archive-head" data-a="toggleArchive" aria-expanded="${!!ui.archiveOpen}"><span class="rt"><span class="rtt">Archivado</span><span class="rts">${arch.length} ${arch.length === 1 ? 'plan' : 'planes'} sin destacar</span></span><span class="chev ${ui.archiveOpen ? 'open' : ''}">${I.chevR}</span></button>${ui.archiveOpen ? archBody : ''}</div>`;
     html += group([row({ icon: `<span class="ri-plus">${I.plus}</span>`, title: '<span class="accent">Crear plan nuevo</span>', a: 'newPlan' })], { header: others.length || arch.length ? '' : 'Tus planes' });
     const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
-    return { title: `Hola, ${store.active.name || ''}`.trim(), kicker: cap(dateStr), large: true, html, titleRight: streakChip(s.activeProfile) };
+    return { title: `Hola, ${store.active.name || ''}`.trim(), kicker: cap(dateStr), large: true, html, titleRight: `<div class="tr-chips">${levelChip(s.activeProfile)}${streakChip(s.activeProfile)}</div>` };
   },
 
   plan(t) {
@@ -560,7 +676,11 @@ const VIEWS = {
       row({ title: 'Animar movimientos', sub: 'Alterna las posiciones durante el ejercicio', right: toggle('set:animate', st.animate) }),
       row({ title: 'Velocidad', sub: 'Segundos por posición en la animación', right: stepper('setStep', 'data-k="animSpeed" data-min="0.8" data-max="4" data-st="0.4"', `${st.animSpeed.toFixed(1)} s`) }),
     ], { header: 'Apariencia' });
-    html += group([row({ title: 'Hábito «1 % mejor» en Inicio', sub: 'Un hábito de alimentación a la vez', right: toggle('set:foodTips', st.foodTips !== false) })], { header: 'Alimentación' });
+    html += group([row({ title: 'Desafíos en Inicio', sub: 'Una meta de alimentación a la vez', right: toggle('set:foodTips', st.foodTips !== false) }),
+      row({ title: 'Sin gluten', sub: esc(store.active.name), right: toggle('food:noGluten', foodOf(store.active).noGluten, `data-id="${store.active.id}"`) }),
+      ...(st.recipePack ? [row({ icon: `<span class="ri-ms">${I.jar}</span>`, title: 'Recetario', sub: `${st.recipePack.n} recetas · solo en este teléfono`, a: 'recipesOpen', chev: true }), row({ title: '<span class="danger">Eliminar recetario</span>', a: 'recipeDel' })]
+        : [`<label class="row file-row"><span class="ri"><span class="ri-ms">${I.jar}</span></span><span class="rt"><span class="rtt accent">Importar recetario</span><span class="rts">Archivo .json que te enviaron (queda solo en este teléfono)</span></span><input type="file" accept=".json,application/json" data-in="recipeFile" hidden></label>`])],
+      { header: 'Alimentación' });
     html += `<span id="kcalGroup"></span>` + group([
       row({ title: 'Ajustar por mi metabolismo', sub: 'Cálculo más conservador con tu peso, estatura y edad. Apagado usa la fórmula estándar.', right: toggle('set:kcalCorrected', st.kcalCorrected) }),
       row({ title: 'Ajustar por la carga', sub: 'Suma un poco si usas mancuernas o kettlebell (según tus cargas en el perfil).', right: toggle('set:kcalLoad', st.kcalLoad) }),
@@ -746,6 +866,7 @@ function activityHTML(pr) {
   html += histMapHTML(pr);
   html += exProgressHTML(pr);
   html += achievementsHTML(pr);
+  html += foodHistHTML(pr);
   if (!h.length) return html + `<div class="emptystate"><img src="img/cover.webp" alt=""><p><b>Aún no hay sesiones</b></p><p class="muted">Cuando termines un entrenamiento aparecerá aquí.</p></div>`;
   const byMonth = {};
   h.forEach(x => { const k = new Date(x.date).toLocaleDateString('es', { month: 'long', year: 'numeric' }); (byMonth[k] = byMonth[k] || []).push(x); });
@@ -758,12 +879,12 @@ function activityHTML(pr) {
 // ── Logros (v1.27): desbloqueados con fecha y, debajo, los que faltan con su progreso
 function achievementsHTML(pr) {
   const have = pr.milestones || {}, got = MILESTONES.filter(m => have[m.id]);
-  const st = statsOf(profEntries(pr.id), pr.id, goalOf(pr.id));
+  const st = statsOf(profEntries(pr.id), pr.id, goalOf(pr.id), foodStats(pr));
   const nextUp = MILESTONES.filter(m => !have[m.id]).map(m => ({ m, p: m.p(st) })).sort((x, y) => (y.p[0] / y.p[1]) - (x.p[0] / x.p[1]))[0];
   return `<button class="card ach-card" data-a="achOpen" data-id="${pr.id}"><span class="ach-ic">${I.trophy}</span><span class="rt"><span class="rtt">Logros · ${got.length} de ${MILESTONES.length}</span><span class="rts">${nextUp ? `Próximo: ${esc(nextUp.m.name)} · ${nextUp.p[0]}/${nextUp.p[1]}` : '¡Todos desbloqueados!'}</span></span><span class="chev">${I.chevR}</span></button>`;
 }
 function achSheetHTML(pid) {
-  const pr = store.profile(pid), have = pr.milestones || {}, st = statsOf(profEntries(pid), pid, goalOf(pid));
+  const pr = store.profile(pid), have = pr.milestones || {}, st = statsOf(profEntries(pid), pid, goalOf(pid), foodStats(pr));
   const got = MILESTONES.filter(m => have[m.id]).sort((x, y) => (have[y.id] > have[x.id] ? 1 : -1));
   const todo = MILESTONES.filter(m => !have[m.id]).map(m => ({ m, p: m.p(st) })).sort((x, y) => (y.p[0] / y.p[1]) - (x.p[0] / x.p[1]));
   const ic = m => `<span class="ri-ms">${I[m.icon] || I.sparkle}</span>`;
@@ -784,7 +905,7 @@ function trendData(pr, k) {
     const t = weekStart(new Date(e.date)).getTime(), i = vals.findIndex(x => x.t === t); if (i < 0) return;
     vals[i].v += k === 'min' ? (e.secs || 0) / 60 : k === 'n' ? 1 : k === 'kcal' ? ((e.kcal && e.kcal[pr.id]) || 0) : (led.byId[e.id || e.date] || 0);
   });
-  if (led) vals.forEach(x => { const c = led.challenges[x.t]; if (c && c.done) x.v += XP_RULES.challenge; });
+  if (led) { vals.forEach(x => { const c = led.challenges[x.t]; if (c && c.done) x.v += XP_RULES.challenge; }); foodEvents(pr).forEach(ev => { const t = weekStart(new Date(ev.date + 'T12:00')).getTime(), i = vals.findIndex(x => x.t === t); if (i >= 0) vals[i].v += ev.xp; }); }
   vals.forEach(x => { x.v = Math.round(x.v); });
   return vals;
 }
@@ -911,6 +1032,11 @@ function streakChip(pid) {
   const b = baselineStreak(profEntries(pid)), n = b.n, big = String(n).length >= 2;
   return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Racha: ${n}"><svg viewBox="2.6 0.4 18.8 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12" y="16.8" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
 }
+// Nivel (v1.29): insignia junto a la racha; al tocarla, la hoja de nivel con reto, equipo y logros
+function levelChip(pid) {
+  const L = levelNow(pid);
+  return `<button class="lvl-chip" data-a="levelOpen" aria-label="Nivel ${L.n}, ${esc(L.name)}. ${L.next ? `${L.toNext} XP para el siguiente` : 'Nivel máximo'}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="lc-bg"/><circle cx="20" cy="20" r="17" class="lc-fg" stroke-dasharray="${(2 * Math.PI * 17).toFixed(1)}" stroke-dashoffset="${(2 * Math.PI * 17 * (1 - L.frac)).toFixed(1)}" transform="rotate(-90 20 20)"/><text x="20" y="20.5" text-anchor="middle" dominant-baseline="central" class="lc-n ${String(L.n).length > 1 ? 'two' : ''}">${L.n}</text></svg></button>`;
+}
 function streakSheetHTML(pid) {
   const ents = profEntries(pid), b = baselineStreak(ents), wk = recentWeeks(ents, 8), goal = goalOf(pid);
   const lbl = t => new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short' });
@@ -920,7 +1046,8 @@ function streakSheetHTML(pid) {
     <p class="streak-msg">${msg}</p>
     <p class="gf center">La racha se mantiene con al menos 1 día de ejercicio por semana (lunes a domingo) y suma +1 por cada día que entrenas. Tu meta es ${goal} por semana; la racha solo pide 1.</p>
     <div class="streak-dots" role="img" aria-label="Últimas 8 semanas: ${wk.filter(w => w.on).length} con actividad">${wk.map(w => `<span class="sd ${w.on ? 'on' : ''}"><i></i><em>${lbl(w.start)}</em></span>`).join('')}</div>
-    <p class="streak-best">Mejor racha: <b>${b.best}</b> ${b.best === 1 ? 'día' : 'días'}</p></div>`;
+    <p class="streak-best">Mejor racha: <b>${b.best}</b> ${b.best === 1 ? 'día' : 'días'}</p>
+    <button class="act-btn" data-a="actAdd" data-id="${pid}">${I.plus}Registrar actividad</button></div>`;
 }
 const goalOf = pid => Math.min(7, Math.max(1, store.profile(pid).weeklyGoal || set().weeklyGoal || 3));
 
@@ -1207,14 +1334,32 @@ const A = {
   novOff: el => { rot().cur[el.dataset.id] = { off: true }; store.save(); render(); },
   novOn: el => { delete rot().cur[el.dataset.id]; store.save(); render(); },
   // niveles y logros
-  habitOpen: () => openSheet(habitSheetHTML(S().activeProfile), { cls: 'tall' }),
-  habitCheck: el => {
-    const pr = store.profile(el.dataset.id), h = habitOf(pr), on = toggleToday(h, today()); store.save();
-    if (on) { sfx.tap(); const m = mastery(h, today()); toast(m.ready ? '¡Ya es tuyo! Abre la tarjeta para sumar el siguiente' : `+${XP_DAY} XP · ${m.days} de ${MASTER_DAYS} días`); }
-    habitRefresh(pr.id);
+  foodHistOpen: el => openSheet(foodHistSheetHTML(el.dataset.id), { cls: 'tall' }),
+  foodOpen: () => { ui.fs = [{ v: 'food' }]; ui.foodZone = null; fsShow(true); },
+  fsGo: el => { const d = el.dataset; (ui.fs = ui.fs || [{ v: 'food' }]).push({ v: d.v, id: d.id, book: d.book, i: d.i }); fsShow(); },
+  fsBack: () => { if ((ui.fs || []).length > 1) ui.fs.pop(); fsShow(); },
+  recipesOpen: () => { ui.fs = [{ v: 'lib' }]; fsShow(true); },
+  foodZone: el => { ui.foodZone = ui.foodZone === el.dataset.z ? null : el.dataset.z; const box = $('#sheet-layer .fb'); if (box) { box.querySelectorAll('[data-z]').forEach(x => x.classList.toggle('on', x.dataset.z === ui.foodZone)); const t = box.querySelector(`.fb-z[data-z="${ui.foodZone}"]`); if (t) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } },
+  foodPathAll: () => { ui.foodPathAll = !ui.foodPathAll; refreshSheet(fsHTML()); },
+  foodTick: el => {
+    const pr = store.profile(el.dataset.id), f = foodOf(pr), r = foodTickFn(f, today()); store.save();
+    if (r.completed) {
+      sfx.tap(); const ms = foodMilestones(pr.id); store.save();
+      toast(ms ? `¡Desafío cumplido! Logro: ${ms.name}` : `¡Desafío cumplido! +${r.completed.t === 'recipe' ? XP_RECIPE : XP_DONE} XP`, 2600);
+      ui.foodZone = null; const sh = $('#sheet-layer .sheet'); if (sh) sh.scrollTop = 0;
+    } else if (r.on) { sfx.tap(); const c = current(f); toast(`+${XP_TICK} XP · ${daysOf(f, c.id).length} de ${c.target} días`); }
+    foodRefresh();
   },
-  habitNext: el => { const pr = store.profile(el.dataset.id), h = habitOf(pr), id = moveTo(h, today()); store.save(); sfx.tap(); habitRefresh(pr.id); toast(`Nuevo foco: ${HABIT_BY_ID[id].title}`); },
-  habitPick: el => { const pr = store.profile(el.dataset.id), h = habitOf(pr); moveTo(h, today(), el.dataset.h); store.save(); habitRefresh(pr.id); const sh = $('#sheet-layer .sheet'); if (sh) sh.scrollTop = 0; },
+  foodUndo: el => {
+    const pr = store.profile(el.dataset.id); if (!foodUndoFn(foodOf(pr), today())) return;
+    // los logros de alimentación de hoy que ya no se cumplen se retiran (fue un toque por error)
+    const have = pr.milestones || {}, st = statsOf(profEntries(pr.id), pr.id, goalOf(pr.id), foodStats(pr));
+    MILESTONES.forEach(m => { if (have[m.id] === todayISO() && /^(food|fdays|recipe)/.test(m.id) && !m.test(st)) delete have[m.id]; });
+    store.save(); foodRefresh();
+  },
+  foodSkip: el => { const pr = store.profile(el.dataset.id), f = foodOf(pr), was = current(f), n = foodSkipFn(f); if (!n) return; store.save(); ui.foodZone = null; foodRefresh(); const sh = $('#sheet-layer .sheet'); if (sh) sh.scrollTop = 0; toast(`«${was.title}» queda para el final`); },
+  foodRestart: el => { const pr = store.profile(el.dataset.id); foodRestartFn(foodOf(pr)); store.save(); foodRefresh(); },
+  recipeDel: () => { if (!confirm('¿Eliminar el recetario de este teléfono? Puedes volver a importarlo cuando quieras.')) return; deletePack().catch(() => { }); delete set().recipePack; store.save(); render(); toast('Recetario eliminado'); },
   levelOpen: () => openSheet(levelSheetHTML(S().activeProfile), { cls: 'tall' }),
   achOpen: el => { closeSheet(); setTimeout(() => openSheet(achSheetHTML(el.dataset.id), { cls: 'tall' }), 260); },
   gearHave: el => { const pr = store.profile(el.dataset.id); pr.gear = pr.gear || {}; pr.gear[el.dataset.g] = todayISO(); store.save(); refreshSheet(levelSheetHTML(pr.id)); toast('Anotado. Ajusta el peso en Perfil → Cargas'); },
@@ -1564,7 +1709,10 @@ document.addEventListener('input', e => {
   if (INPUT[k] && el.type !== 'checkbox') INPUT[k](el);
 });
 document.addEventListener('change', e => {
-  const el = e.target; const k = el.dataset.in; if (!k || el.type !== 'checkbox') return;
+  const el = e.target; const k = el.dataset.in;
+  if (k === 'recipeFile') { importRecipes(el.files && el.files[0]); el.value = ''; return; }
+  if (!k || el.type !== 'checkbox') return;
+  if (k === 'food:noGluten') { foodOf(store.profile(el.dataset.id)).noGluten = el.checked; store.save(); if ($('#sheet-layer.show .sheet.fd-layer')) refreshSheet(fsHTML()); return; }
   if (k.startsWith('set:')) { set()[k.slice(4)] = el.checked; if (k === 'set:voice' && el.checked) unlockAudio(); afterSetting(); return; }
   if (k === 'prof:active') { if (el.checked) S().activeProfile = el.dataset.id; store.save(); applyTheme(); refreshSheet(profileSheetHTML(el.dataset.id)); return; }
   if (k === 'rem:on') { const pr = store.active, r = remOf(pr); r.on = el.checked; pr.reminders = r; store.save(); render(); return; }
@@ -2122,7 +2270,7 @@ const doneExtras = sum => {
 // hitos que esta sesión desbloquea (aún sin guardar): se muestra solo el más importante
 function sessionEntry(R, start, secs) { return { date: new Date(start).toISOString(), secs, profiles: R.pids, kcal: R.kcal, moveSecs: R.moveSecs }; }
 function newMilestoneFor(pid, R, start, secs) {
-  const ids = newMilestones([...profEntries(pid), sessionEntry(R, start, secs)], pid, goalOf(pid), store.profile(pid).milestones || {});
+  const ids = newMilestones([...profEntries(pid), sessionEntry(R, start, secs)], pid, goalOf(pid), store.profile(pid).milestones || {}, foodStats(store.profile(pid)));
   return ids.length ? ids[ids.length - 1] : null;
 }
 // al guardar la sesión: registra en silencio todos los hitos nuevos de cada participante
@@ -2130,7 +2278,7 @@ function commitMilestones(pids, start, secs, R) {
   pids.forEach(pid => {
     const pr = store.profile(pid), have = pr.milestones || (pr.milestones = {});
     // la sesión ya está en el historial: se evalúa el historial completo
-    newMilestones(profEntries(pid), pid, goalOf(pid), have).forEach(id => { have[id] = localISO(start); });
+    newMilestones(profEntries(pid), pid, goalOf(pid), have, foodStats(pr)).forEach(id => { have[id] = localISO(start); });
   });
 }
 

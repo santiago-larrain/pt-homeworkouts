@@ -58,7 +58,7 @@ export function recentWeeks(entries, k = 8, now = new Date()) {
   return out;
 }
 
-export function statsOf(all, pid, goal) {
+export function statsOf(all, pid, goal, extra = null) {
   const entries = all.filter(e => !e.partial || (e.secs || 0) >= 180); // una salida casi inmediata no cuenta para los hitos
   const moves = new Set(), plans = new Set(), months = {};
   let secs = 0, kcal = 0, acts = 0, bikeKm = 0, early = 0, late = 0, weekend = 0, nov = 0, kept = 0, hard = 0, photos = 0, long = 0;
@@ -75,7 +75,7 @@ export function statsOf(all, pid, goal) {
   });
   const wc = weekCounts(entries), bs = baselineStreak(entries);
   return { sessions: entries.filter(e => e.type !== 'activity').length, minutes: Math.round(secs / 60), kcal, moves: moves.size, weekMet: [...wc.values()].some(n => n >= goal), best: bestStreak(entries, goal),
-    streakDays: bs.best, acts, bikeKm, early, late, weekend, nov, kept, hard, photos, long, plans: plans.size, monthMax: Math.max(0, ...Object.values(months)) };
+    streakDays: bs.best, acts, bikeKm, early, late, weekend, nov, kept, hard, photos, long, plans: plans.size, monthMax: Math.max(0, ...Object.values(months)), foodDone: 0, foodRecipes: 0, foodDays: 0, foodAll: 0, ...(extra || {}) };
 }
 
 // Hitos (orden = importancia creciente; en la pantalla final se muestra uno solo, el último desbloqueado).
@@ -116,13 +116,23 @@ export const MILESTONES = [
   { id: 'kcal5000', icon: 'heart', name: '5000 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', ...P('kcal', 5000) },
   { id: 'streak60d', icon: 'flame', name: 'Racha de 60', desc: 'Sesenta días de ejercicio sin cortar la racha.', ...P('streakDays', 60) },
   { id: 's100', icon: 'flame', name: '100 sesiones', desc: 'Tres cifras. Eres otra persona.', ...P('sessions', 100) },
+  // alimentación (v1.29): `extra` = food.foodStats(perfil)
+  { id: 'food1', icon: 'leaf', name: 'Primer bocado', desc: 'Cumpliste tu primer desafío de alimentación.', ...P('foodDone', 1) },
+  { id: 'fdays7', icon: 'leaf', name: 'Una semana comiendo mejor', desc: '7 días marcando un desafío de alimentación.', ...P('foodDays', 7) },
+  { id: 'recipe1', icon: 'jar', name: 'Manos en el frasco', desc: 'Preparaste tu primera receta del recetario.', ...P('foodRecipes', 1) },
+  { id: 'food5', icon: 'leaf', name: '5 desafíos de alimentación', desc: 'Pequeños cambios que ya suman.', ...P('foodDone', 5) },
+  { id: 'food10', icon: 'leaf', name: '10 desafíos de alimentación', desc: 'Comer mejor ya es costumbre.', ...P('foodDone', 10) },
+  { id: 'fdays30', icon: 'leaf', name: 'Un mes comiendo mejor', desc: '30 días marcando un desafío de alimentación.', ...P('foodDays', 30) },
+  { id: 'recipe5', icon: 'jar', name: 'Chef de frascos', desc: '5 recetas del recetario.', ...P('foodRecipes', 5) },
+  { id: 'food25', icon: 'leaf', name: '25 desafíos de alimentación', desc: 'Otra forma de comer, sin dietas.', ...P('foodDone', 25) },
+  { id: 'foodAll', icon: 'trophy', name: 'Todo el camino', desc: 'Cumpliste todos los desafíos de alimentación.', ...P('foodAll', 1) },
   { id: 'kcal10000', icon: 'heart', name: '10 000 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', ...P('kcal', 10000) },
 ];
 export const MILESTONE_BY_ID = Object.fromEntries(MILESTONES.map(m => [m.id, m]));
 
 // Hitos que se cumplen con estas sesiones y que aún no están en `have` ({id: fecha}).
-export const newMilestones = (entries, pid, goal, have = {}) => {
-  const s = statsOf(entries, pid, goal);
+export const newMilestones = (entries, pid, goal, have = {}, extra = null) => {
+  const s = statsOf(entries, pid, goal, extra);
   return MILESTONES.filter(m => !have[m.id] && m.test(s)).map(m => m.id);
 };
 

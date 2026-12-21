@@ -2,3 +2,6 @@
 node_modules/
 __pycache__/
 .claude/
+# Recetario privado (libros con derechos de autor): se importa en el teléfono, NUNCA se sube a este repo público
+recetario*.json
+*.recetario.json

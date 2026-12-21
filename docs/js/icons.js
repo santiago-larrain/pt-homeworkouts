@@ -57,5 +57,7 @@ export const I = {
   flag: s(`<path d="M5.5 21V4M5.5 4.5h10.2l-1.9 3.7 1.9 3.8H5.5" ${st}/>`),
   trophy: s(`<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.5A3 3 0 0 0 8 10.4M16 6h3v1.5a3 3 0 0 1-3 2.9M12 13v4M8.5 20h7M10 17h4" ${st}/>`),
   lock: s(`<rect x="5" y="10.5" width="14" height="10" rx="2.5" ${st}/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" ${st}/>`),
+  leaf: s(`<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19l9-9" ${st}/>`),
+  jar: s(`<path d="M8 3h8M8.5 3v2.5L7 8v11a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8l-1.5-2.5V3M7 12h10" ${st}/>`),
   chart: s(`<path d="M4 20h16M7 16.5v-5M12 16.5V7M17 16.5v-8" ${st}/>`),
 };
