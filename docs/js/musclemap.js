@@ -15,6 +15,7 @@ function doseSecs(d, st) {
   if (d.type === 'time') return d.secs * (d.perSide ? 2 : 1);
   if (d.type === 'reps') return d.max * spr * (d.perSide ? 2 : 1);
   if (d.type === 'phases') return d.phases.reduce((a, p) => a + p.secs * (p.perSide ? 2 : 1), 0);
+  if (d.type === 'ladder') { let n = 0; for (let k = d.from; k <= d.to; k += Math.max(1, d.step || 1)) n += k; return n * spr * (d.perSide ? 2 : 1); }
   return 30;
 }
 

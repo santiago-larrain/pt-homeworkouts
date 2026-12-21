@@ -57,7 +57,8 @@ for m in moves:
          f"    focus: {js(m['focus'])}, support: {js(m['support'])},",
          f"    cue: {js(m['cue'])},"]
     if m.get('alias'): L.insert(2, f"    alias: {js(m['alias'])},")
-    if m['id'] in SETUP: L.append(f"    setup: {js(SETUP[m['id']])},")
+    st = SETUP.get(m['id']) or m.get('setup')
+    if st: L.append(f"    setup: {js(st)},")
     L += [f"    tips: {js(m['tips'])},",
           f"    positions: [{pos}],",
           f"    dose: {js(m['dose'])}, imageStatus: 'final',",

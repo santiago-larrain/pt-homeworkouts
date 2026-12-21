@@ -1,10 +1,11 @@
 // Estado persistente en el dispositivo (localStorage). Sin servidor ni cuentas.
 import { DEFAULT_PLANS } from '../data/plans.js';
 import { entriesOf, replayMilestones } from './progress.js';
+import { fnv } from './levels.js';
 import { cleanReminder } from './health.js';
 
 const KEY = 'ptw.state.v1';   // no cambiar: el esquema se versiona con `state.version`
-export const VERSION = 9;     // 2 = perfiles (v1.4) · 3 = tema/apariencia, meta semanal, hápticos (v1.5) · 4 = calorías, cuerpo, hitos (v1.6) · 5 = recordatorios por perfil y Salud (v1.8) · 6 = aro: ejercicios separados (v1.11) · 7 = aro: seis posiciones quietas (v1.12) · 8 = nombres espaciales, planes destacados (★) y ajustes tras entrenar (v1.16) · 9 = nombres por letra: A abdomen, B brazos, P piernas/glúteos, C cuerpo completo, M movilidad (v1.20)
+export const VERSION = 10;    // 2 = perfiles (v1.4) · 3 = tema/apariencia, meta semanal, hápticos (v1.5) · 4 = calorías, cuerpo, hitos (v1.6) · 5 = recordatorios por perfil y Salud (v1.8) · 6 = aro: ejercicios separados (v1.11) · 7 = aro: seis posiciones quietas (v1.12) · 8 = nombres espaciales, planes destacados (★) y ajustes tras entrenar (v1.16) · 9 = nombres por letra: A abdomen, B brazos, P piernas/glúteos, C cuerpo completo, M movilidad (v1.20) · 10 = planes v1.27 (multiarticulares, escalera, finales), rotación de ejercicios, hitos nuevos (v1.27)
 
 export const DEFAULT_SETTINGS = {
   name: 'Anita',
@@ -182,6 +183,37 @@ function migrateQuick(s) {
   return ch;
 }
 
+
+// v9 → v10 (v1.27): los planes incluidos cambian (calentamientos de 2 min, finales que queman, multiarticulares, escalera).
+// La copia guardada se actualiza sola SOLO si sus bloques siguen idénticos a los de la v1.26 (huella abajo); si la usuaria los
+// editó (o aceptó un ajuste), no se toca: se marca `updateAvailable` y el detalle del plan ofrece «Actualizar» o «Mantener la mía».
+const FP_V126 = {"dynamic-reset-3x3": "ausnce", "cuerpo-completo-20": "r7yfab", "gluteos-piernas-bandas": "1chuu6c", "tren-superior-mancuernas": "hm5gic", "core-postura": "1t6diw9", "movilidad-10": "1fncr3a", "andromeda": "i79dhl", "via-lactea": "1x1g2j6", "fobos": "1ixkxpe", "deimos": "45p9q6", "europa": "1ct00an", "io": "2ui46", "titan": "ldjxzj"};
+const SUB_V126 = { 'dynamic-reset-3x3': 'Dynamic Reset 3×3 · postura y hombro', 'cuerpo-completo-20': 'Cuerpo completo 20 min', 'gluteos-piernas-bandas': 'Glúteos y piernas con bandas',
+  'tren-superior-mancuernas': 'Tren superior con mancuernas', 'core-postura': 'Core y postura', andromeda: 'Glúteos, pecho y cintura · 3 rondas', titan: 'Cuerpo completo sin implementos · 12 min' };
+const CHANGED_V10 = ['dynamic-reset-3x3', 'cuerpo-completo-20', 'gluteos-piernas-bandas', 'tren-superior-mancuernas', 'core-postura', 'andromeda', 'via-lactea', 'titan'];
+export const planPrint = p => fnv(JSON.stringify(p.sections));
+function migratePlansV10(s) {
+  for (const p of s.plans) {
+    if (!CHANGED_V10.includes(p.id)) continue;
+    const def = DEFAULT_PLANS.find(d => d.id === p.id); if (!def) continue;
+    if (planPrint(p) === FP_V126[p.id]) {
+      p.sections = clone(def.sections); p.goal = def.goal; p.frequency = def.frequency;
+      if (!SUB_V126[p.id] || p.subtitle === SUB_V126[p.id]) p.subtitle = def.subtitle;
+      // Casiopea pasa a ser el circuito multiarticular (idea de Anita): entra en la rotación de destacados
+      if (p.id === 'cuerpo-completo-20' && !p.starred) { p.starred = true; s.starOrder = (s.starOrder || []).filter(x => x !== p.id); const k = s.starOrder.indexOf('andromeda'); s.starOrder.splice(k >= 0 ? k + 1 : s.starOrder.length, 0, p.id); }
+    } else p.updateAvailable = 10;
+  }
+  if (!s.rotation || typeof s.rotation !== 'object') s.rotation = {};
+  s.rotation = { cur: {}, rejected: {}, tried: {}, last: {}, ...s.rotation };
+}
+// estado de la rotación (idempotente)
+function ensureRotation(s) { if (!s.rotation || typeof s.rotation !== 'object') s.rotation = {}; ['cur', 'rejected', 'tried', 'last'].forEach(k => { if (!s.rotation[k] || typeof s.rotation[k] !== 'object') s.rotation[k] = {}; }); }
+// hitos nuevos de la v1.27: se registran en silencio con el historial (para que lo antiguo no aparezca como «nuevo»)
+function migrateMilestonesV10(s) {
+  const first = s.profiles[0].id;
+  s.profiles.forEach(pr => { const have = pr.milestones || (pr.milestones = {}); const re = replayMilestones(entriesOf(s.history, pr.id, first), pr.id, pr.weeklyGoal || 3); Object.entries(re).forEach(([id, d]) => { if (!have[id]) have[id] = d; }); });
+}
+
 function initial() {
   return { version: VERSION, settings: { ...DEFAULT_SETTINGS }, plans: clone(DEFAULT_PLANS), activePlanId: DEFAULT_PLANS[0].id, history: [], hiddenBuiltins: [] };
 }
@@ -211,15 +243,18 @@ export const store = {
     if (namesOld) migrateNames(s);
     const lettersOld = (s.version || 1) < 9;
     if (lettersOld && !namesOld) migrateLetterNames(s);
+    const v10Old = (s.version || 1) < 10;
+    if (v10Old && s.version) { migratePlansV10(s); migrateMilestonesV10(s); }
     s.version = VERSION;
     // agrega planes nuevos que vengan con la app (sin pisar los editados)
     for (const p of DEFAULT_PLANS) if (!s.plans.some(x => x.id === p.id) && !s.hiddenBuiltins.includes(p.id)) s.plans.push(clone(p));
     const starsOld = namesOld || s.plans.some(p => typeof p.starred !== 'boolean') || !Array.isArray(s.starOrder) || !s.adjust;
     migrateStars(s);
     const quickCh = migrateQuick(s);
+    ensureRotation(s);
     if (!s.plans.some(p => p.id === s.activePlanId)) s.activePlanId = s.plans[0] ? s.plans[0].id : null;
     this.state = s;
-    if (migrated || needProgress || ringOld || ring6Old || starsOld || quickCh || lettersOld) this.save();
+    if (migrated || needProgress || ringOld || ring6Old || starsOld || quickCh || lettersOld || v10Old) this.save();
     return s;
   },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.state)); } catch (e) { console.warn(e); } },
@@ -249,7 +284,7 @@ export const store = {
   importJSON(txt) {
     const d = JSON.parse(txt);
     if (!Array.isArray(d.plans)) throw new Error('Archivo no válido');
-    this.state = { version: Number.isInteger(d.version) && d.version >= 1 && d.version <= VERSION ? d.version : 1, settings: { ...DEFAULT_SETTINGS, ...d.settings }, plans: d.plans, activePlanId: d.activePlanId, history: d.history || [], hiddenBuiltins: d.hiddenBuiltins || [], profiles: d.profiles, activeProfile: d.activeProfile, starOrder: d.starOrder, adjust: d.adjust };
+    this.state = { version: Number.isInteger(d.version) && d.version >= 1 && d.version <= VERSION ? d.version : 1, settings: { ...DEFAULT_SETTINGS, ...d.settings }, plans: d.plans, activePlanId: d.activePlanId, history: d.history || [], hiddenBuiltins: d.hiddenBuiltins || [], profiles: d.profiles, activeProfile: d.activeProfile, starOrder: d.starOrder, adjust: d.adjust, rotation: d.rotation };
     this.save(); this.load();
   },
   // Pide al navegador no borrar los datos (Safari puede borrar datos de sitios no usados en 7 días;

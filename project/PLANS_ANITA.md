@@ -63,3 +63,36 @@ Cada serie termina a 1–2 repeticiones del fallo; última ronda al máximo. Cal
 3. **Ajuste al terminar (1–2 toques)**: si un ejercicio se saltó o tomó mucho más de lo esperado → proponer alternativa
    más fácil / quitar / dejar. Si todo fue normal → sugerencia de progresión (+reps o subir peso). Una sola sugerencia por sesión.
 4. **Hip thrust** (nuevo movimiento con animación mujer/hombre).
+
+## v1.27: más sudor, más músculo y rotación (diciembre 2026)
+
+**Lo pedido**: que no se aburra; terminar cansada y sudada en ≤ 45–50 min (le gustó Force Performance, tipo crossfit);
+prioridad perder grasa y ganar músculo (no «verse musculosa»); el hombro está recuperado (3 años): press sobre la cabeza permitido;
+saltos sí; calentamientos de ≤ 2 min; la escalera de hip thrust del reel; circuitos multiarticulares dentro de los planes existentes
+(no planes nuevos que queden abandonados).
+
+**Evidencia usada**
+- Entrenamiento en circuito de fuerza: −4,3 % masa grasa y +1,9 % masa muscular frente a control (meta-análisis, PubMed 33924785).
+- Fuerza + cardio en la misma semana (entrenamiento concurrente) no frena la hipertrofia en principiantes (revisión PMC12107660).
+- Fuerza en adultos sanos y en mujeres: PubMed 34536199, 37388207.
+- **Escalera 3-4-5-6-7 de hip thrust** («estudio belga de 12 semanas» del reel): no lo encontramos publicado. Lo más cercano: las series en
+  *cluster* (pausas cortas dentro de la serie) dan hipertrofia similar a las series tradicionales (EJAP 2025). La incluimos en Polaris
+  por variedad y porque permite más peso con buena técnica; no por ser superior.
+
+**Cambios en los planes** (solo movimientos con fotogramas; duración estimada)
+- Orión 41 min: activación de 2 min, bloque F «Final que quema» (thruster, escalador rápido, patinador) y descompresión más corta.
+- Casiopea 30 min (★ nueva estrella): multiarticular 4 rondas (thruster, zancada con mancuernas, remo, hip thrust, escalador) + final + core.
+- Pléyades 29 min: «los 5 básicos» del reel (sentadilla a paralelo, zancada, peso muerto, hip thrust, gemelos) 3 × 10 + mini banda.
+- Polaris 38 min: escalera de hip thrust 3→7 (15 s, 2 rondas, 2,5 min entre rondas) + piernas/espalda + pecho/cintura + final.
+- Bellatrix y Andrómeda: + final que quema. Vía Láctea: thruster, puente con banda, flexión inclinada y plancha lateral al límite.
+- Estrellas por defecto: Orión, Polaris, Casiopea, Vía Láctea.
+
+**Rotación dinámica**: cada sesión de un plan propone UN cambio (patrón compatible, mismo foco, nunca más fácil ni sin carga si el original
+la tiene). Al terminar: «¿Te quedas con X?». Ver `docs/js/rotation.js`.
+
+**Gamificación**: niveles con nombres del cielo, XP con multiplicador de racha, reto semanal, equipo recomendado por nivel
+(«la app le va exigiendo mejores herramientas») y 35 logros con los bloqueados visibles. Ver `project/LEVELS.md`.
+
+**Pendiente**: 14 movimientos multiarticulares nuevos (peso muerto rumano, zancada + curl, puente + press, swing, burpee, step-up,
+salto con sentadilla, leñador…) ya están en el catálogo pero ocultos hasta generar sus tiras en Wonder (la cuenta pidió renovar el plan).
+Al tener fotogramas, la rotación los empieza a proponer sola.

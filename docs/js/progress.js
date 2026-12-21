@@ -60,30 +60,63 @@ export function recentWeeks(entries, k = 8, now = new Date()) {
 
 export function statsOf(all, pid, goal) {
   const entries = all.filter(e => !e.partial || (e.secs || 0) >= 180); // una salida casi inmediata no cuenta para los hitos
-  const moves = new Set();
-  let secs = 0, kcal = 0;
+  const moves = new Set(), plans = new Set(), months = {};
+  let secs = 0, kcal = 0, acts = 0, bikeKm = 0, early = 0, late = 0, weekend = 0, nov = 0, kept = 0, hard = 0, photos = 0, long = 0;
   entries.forEach(h => {
     secs += h.secs || 0; kcal += (h.kcal && h.kcal[pid]) || 0;
     Object.keys((h.moveSecs && h.moveSecs[pid]) || {}).forEach(id => moves.add(id));
+    const d = new Date(h.date), hr = d.getHours(), wd = d.getDay();
+    if (h.type === 'activity') { acts++; if (h.activity === 'bici') bikeKm += +h.km || 0; return; }
+    if (h.planId && !h.partial) plans.add(h.planId);
+    if (hr < 9) early++; if (hr >= 20) late++; if (wd === 0 || wd === 6) weekend++;
+    if (h.novelty) { nov++; if (h.novelty.kept) kept++; }
+    if (h.effort >= 4) hard++; if (h.photo) photos++; if ((h.secs || 0) >= 45 * 60) long++;
+    const mk = `${d.getFullYear()}-${d.getMonth()}`; months[mk] = (months[mk] || 0) + 1;
   });
-  const wc = weekCounts(entries);
-  return { sessions: entries.filter(e => e.type !== 'activity').length, minutes: Math.round(secs / 60), kcal, moves: moves.size, weekMet: [...wc.values()].some(n => n >= goal), best: bestStreak(entries, goal) };
+  const wc = weekCounts(entries), bs = baselineStreak(entries);
+  return { sessions: entries.filter(e => e.type !== 'activity').length, minutes: Math.round(secs / 60), kcal, moves: moves.size, weekMet: [...wc.values()].some(n => n >= goal), best: bestStreak(entries, goal),
+    streakDays: bs.best, acts, bikeKm, early, late, weekend, nov, kept, hard, photos, long, plans: plans.size, monthMax: Math.max(0, ...Object.values(months)) };
 }
 
 // Hitos (orden = importancia creciente; en la pantalla final se muestra uno solo, el último desbloqueado).
+// `p(s)` = [actual, meta] para mostrar el progreso de los que faltan. Los ids no cambian nunca (están guardados en el perfil).
+const P = (k, n) => ({ test: s => (+s[k] || 0) >= n, p: s => [Math.min(n, Math.floor(+s[k] || 0)), n] });
 export const MILESTONES = [
-  { id: 'first', icon: 'sparkle', name: 'Primer entrenamiento', desc: 'El primero siempre cuenta.', test: s => s.sessions >= 1 },
-  { id: 'weekgoal', icon: 'check', name: 'Primera meta semanal', desc: 'Cumpliste la meta de una semana.', test: s => s.weekMet },
-  { id: 's5', icon: 'flame', name: '5 sesiones', desc: 'Ya es un hábito que empieza.', test: s => s.sessions >= 5 },
-  { id: 'moves10', icon: 'grid', name: '10 movimientos distintos', desc: 'Variar también es progreso.', test: s => s.moves >= 10 },
-  { id: 's10', icon: 'flame', name: '10 sesiones', desc: 'Dos dígitos de constancia.', test: s => s.sessions >= 10 },
-  { id: 'kcal500', icon: 'heart', name: '500 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', test: s => s.kcal >= 500 },
-  { id: 'streak4', icon: 'calendar', name: '4 semanas seguidas', desc: 'Un mes cumpliendo tu meta.', test: s => s.best >= 4 },
-  { id: 's25', icon: 'flame', name: '25 sesiones', desc: 'Un cuarto de centenar.', test: s => s.sessions >= 25 },
-  { id: 'moves25', icon: 'grid', name: '25 movimientos distintos', desc: 'Conoces bien tu cuerpo en movimiento.', test: s => s.moves >= 25 },
-  { id: 'kcal1000', icon: 'heart', name: '1000 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', test: s => s.kcal >= 1000 },
-  { id: 's50', icon: 'flame', name: '50 sesiones', desc: 'Medio centenar. Qué constancia.', test: s => s.sessions >= 50 },
-  { id: 'kcal5000', icon: 'heart', name: '5000 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', test: s => s.kcal >= 5000 },
+  { id: 'first', icon: 'sparkle', name: 'Primer entrenamiento', desc: 'El primero siempre cuenta.', ...P('sessions', 1) },
+  { id: 'act1', icon: 'heart', name: 'Más allá de la app', desc: 'Registraste tu primera actividad (bici, caminata…).', ...P('acts', 1) },
+  { id: 'weekgoal', icon: 'check', name: 'Primera meta semanal', desc: 'Cumpliste la meta de una semana.', test: s => s.weekMet, p: s => [s.weekMet ? 1 : 0, 1] },
+  { id: 'nov1', icon: 'sparkle', name: 'Algo nuevo', desc: 'Probaste tu primera novedad de la rotación.', ...P('nov', 1) },
+  { id: 's5', icon: 'flame', name: '5 sesiones', desc: 'Ya es un hábito que empieza.', ...P('sessions', 5) },
+  { id: 'streak7d', icon: 'flame', name: 'Racha de 7', desc: 'Siete días de ejercicio sin cortar la racha.', ...P('streakDays', 7) },
+  { id: 'poster1', icon: 'camera', name: 'Primer póster', desc: 'Terminaste con una selfie.', ...P('photos', 1) },
+  { id: 'moves10', icon: 'grid', name: '10 movimientos distintos', desc: 'Variar también es progreso.', ...P('moves', 10) },
+  { id: 'early3', icon: 'sparkle', name: 'Al alba', desc: '3 entrenamientos antes de las 9:00.', ...P('early', 3) },
+  { id: 'night3', icon: 'sparkle', name: 'Bajo las estrellas', desc: '3 entrenamientos después de las 20:00.', ...P('late', 3) },
+  { id: 'hard3', icon: 'flame', name: 'Al límite', desc: '3 sesiones que se sintieron «duro» o «muy duro».', ...P('hard', 3) },
+  { id: 's10', icon: 'flame', name: '10 sesiones', desc: 'Dos dígitos de constancia.', ...P('sessions', 10) },
+  { id: 'kcal500', icon: 'heart', name: '500 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', ...P('kcal', 500) },
+  { id: 'plans4', icon: 'grid', name: 'Recorriendo constelaciones', desc: 'Completaste 4 planes distintos.', ...P('plans', 4) },
+  { id: 'keep3', icon: 'check', name: 'Tus planes, a tu medida', desc: '3 novedades se quedaron en tus planes.', ...P('kept', 3) },
+  { id: 'weekend5', icon: 'calendar', name: 'Fin de semana activo', desc: '5 entrenamientos en sábado o domingo.', ...P('weekend', 5) },
+  { id: 'long45', icon: 'flame', name: 'Sesión completa', desc: 'Una sesión de 45 minutos o más.', ...P('long', 1) },
+  { id: 'streak15d', icon: 'flame', name: 'Racha de 15', desc: 'Quince días de ejercicio sin cortar la racha.', ...P('streakDays', 15) },
+  { id: 'streak4', icon: 'calendar', name: '4 semanas seguidas', desc: 'Un mes cumpliendo tu meta.', ...P('best', 4) },
+  { id: 'mins600', icon: 'heart', name: '10 horas en movimiento', desc: 'Suma de todas tus sesiones y actividades.', ...P('minutes', 600) },
+  { id: 'month8', icon: 'calendar', name: 'Mes intenso', desc: '8 entrenamientos en un mismo mes.', ...P('monthMax', 8) },
+  { id: 's25', icon: 'flame', name: '25 sesiones', desc: 'Un cuarto de centenar.', ...P('sessions', 25) },
+  { id: 'moves25', icon: 'grid', name: '25 movimientos distintos', desc: 'Conoces bien tu cuerpo en movimiento.', ...P('moves', 25) },
+  { id: 'nov10', icon: 'sparkle', name: 'Siempre algo nuevo', desc: 'Probaste 10 novedades de la rotación.', ...P('nov', 10) },
+  { id: 'bike50', icon: 'heart', name: '50 km en bici', desc: 'Suma de las actividades en bicicleta con distancia.', ...P('bikeKm', 50) },
+  { id: 'kcal1000', icon: 'heart', name: '1000 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', ...P('kcal', 1000) },
+  { id: 'streak30d', icon: 'flame', name: 'Racha de 30', desc: 'Treinta días de ejercicio sin cortar la racha.', ...P('streakDays', 30) },
+  { id: 'hard10', icon: 'flame', name: 'Sin miedo al esfuerzo', desc: '10 sesiones «duro» o «muy duro».', ...P('hard', 10) },
+  { id: 's50', icon: 'flame', name: '50 sesiones', desc: 'Medio centenar. Qué constancia.', ...P('sessions', 50) },
+  { id: 'streak12', icon: 'calendar', name: '12 semanas seguidas', desc: 'Tres meses cumpliendo tu meta: ya es parte de ti.', ...P('best', 12) },
+  { id: 'mins3000', icon: 'heart', name: '50 horas en movimiento', desc: 'Suma de todas tus sesiones y actividades.', ...P('minutes', 3000) },
+  { id: 'kcal5000', icon: 'heart', name: '5000 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', ...P('kcal', 5000) },
+  { id: 'streak60d', icon: 'flame', name: 'Racha de 60', desc: 'Sesenta días de ejercicio sin cortar la racha.', ...P('streakDays', 60) },
+  { id: 's100', icon: 'flame', name: '100 sesiones', desc: 'Tres cifras. Eres otra persona.', ...P('sessions', 100) },
+  { id: 'kcal10000', icon: 'heart', name: '10 000 kcal acumuladas', desc: 'Suma estimada de todas tus sesiones.', ...P('kcal', 10000) },
 ];
 export const MILESTONE_BY_ID = Object.fromEntries(MILESTONES.map(m => [m.id, m]));
 

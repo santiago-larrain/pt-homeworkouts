@@ -1,4 +1,4 @@
-import { MOVES, MOVE_BY_ID, CATEGORIES, EQUIPMENT } from '../data/catalog.js';
+import { MOVES as ALL_MOVES, MOVE_BY_ID, CATEGORIES, EQUIPMENT } from '../data/catalog.js';
 import { DEFAULT_PLANS } from '../data/plans.js';
 import { store, uid, clone, todayISO } from './store.js';
 import { buildSteps, estimateSecs, repsEst, sectionEstimate, doseOf, doseText, fmtSecs, clock, isDuo, unitText } from './engine.js';
@@ -12,16 +12,20 @@ import { MUSCLES, GROUPS as MUSCLE_GROUPS, canonicalMuscles } from '../data/musc
 import { HEALTH, hasInstallURL, DAY_ORDER, DAY_LABEL, DAY_NAME, daysText, cleanReminder, shortcutURL, remindersPayload, importPayload, logPayload, parseHealth, healthFromSearch, buildICS, appStartURL } from './health.js';
 import { SUGGESTED, SPOTIFY_PREFIX, validSpotifyURL, spotifyBadge } from './music.js';
 import { drawRecap, shareRecap, monthName } from './recap.js';
-import { baselineStreak, monthRecap, recentWeeks, entriesOf, localISO, streakWeeks as streakWeeksOf, weekCounts, newMilestones, MILESTONES, MILESTONE_BY_ID } from './progress.js';
+import { baselineStreak, monthRecap, recentWeeks, entriesOf, localISO, streakWeeks as streakWeeksOf, weekCounts, newMilestones, MILESTONES, MILESTONE_BY_ID, statsOf } from './progress.js';
 import { sessionEffect, entryEffect, weekEffect, effectLabel, effortFactor, EFFORT_LABELS } from './effect.js';
 import { available as photosAvailable, putPhoto, getPhoto, deletePhoto, prune as prunePhotos } from './photos.js';
 import { composeCard } from './card.js';
+import { propose, stillValid, applyTo } from './rotation.js';
+import { xpLedger, levelOf, LEVELS, XP_RULES, challengeFor, challengeProgress, gearState, gearNow } from './levels.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// movimientos con fotogramas (los recién definidos sin animación todavía no aparecen en el catálogo, el selector ni la rotación)
+const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.26';
+const APP_VERSION = '1.27';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -274,6 +278,73 @@ function nextPlan() {
 }
 
 
+// ───────────────────────── rotación de ejercicios (v1.27): una «novedad» por sesión, compatible con el bloque y su foco
+// implementos que la usuaria tiene: los de sus planes + kettlebell si anotó su peso (el resto, de casa: mat, silla, puerta)
+const gearSet = () => { const L = store.active.loads || {}; return [...new Set([...S().plans.flatMap(pl => equipOf(pl)), ...(L.kettlebellKg > 0 ? ['kettlebell'] : []), ...(L.dumbbellKg > 0 ? ['mancuernas'] : [])])]; };
+const rot = () => S().rotation;
+function novelty(p, { fresh = true } = {}) {
+  if (!p || isDuo(p) || set().rotation === false || !p.sections.some(x => x.items.length)) return null;
+  const R = rot(), cur = R.cur[p.id];
+  if (cur && cur.off) return null;
+  if (cur && cur.to && stillValid(p, cur) && hasFrames(cur.to)) return cur;
+  if (!fresh) return null;
+  const n = profEntries(S().activeProfile).filter(h => h.planId === p.id).length;
+  const prop = propose(p, MOVE_BY_ID, { gear: gearSet(), isReady: hasFrames, userLevel: levelNow(S().activeProfile).n, rejected: R.rejected, tried: R.tried, lastRot: R.last[p.id] || {}, seed: `${p.id}|${n}|${(cur && cur.skip || []).join(',')}`, canon: canonicalMuscles, skip: cur && cur.skip });
+  if (prop) { if (cur && cur.skip) prop.skip = cur.skip; R.cur[p.id] = prop; } else delete R.cur[p.id];
+  store.save();
+  return prop;
+}
+// tarjeta «Novedad de hoy» (Inicio y detalle del plan)
+function novHTML(p, where) {
+  const R = rot(), cur = R.cur[p.id];
+  if (cur && cur.off) return `<div class="nov off"><span class="nov-ic">${I.sparkle}</span><span class="nov-tx"><small>Novedad de hoy</small><span>Hoy sin cambios</span></span><button class="btn plain small" data-a="novOn" data-id="${p.id}">Proponer una</button></div>`;
+  const n = novelty(p); if (!n) return '';
+  const to = MOVE_BY_ID[n.to], from = MOVE_BY_ID[n.from];
+  return `<div class="nov ${where}"><span class="nov-th">${thumb(to)}</span><span class="nov-tx"><small>${I.sparkle}Novedad de hoy</small><b>${esc(to.name)}</b><em>en vez de ${esc(from.name)}</em></span><span class="nov-btns"><button class="iconbtn" data-a="novOther" data-id="${p.id}" aria-label="Proponer otra">${I.shuffle}</button><button class="iconbtn" data-a="novOff" data-id="${p.id}" aria-label="Hoy sin cambios">${I.x}</button></span></div>`;
+}
+
+// ───────────────────────── niveles y XP (v1.27)
+const ledgerOf = (pid, extra = null) => xpLedger(extra ? [...profEntries(pid), extra] : profEntries(pid), pid, goalOf(pid));
+const levelNow = pid => levelOf(ledgerOf(pid).total);
+const lvlBadge = (n, cls = '') => `<span class="lvl-badge ${cls}" aria-hidden="true">${n}</span>`;
+// mensaje de «coach»: la app atenta a cómo va la semana, la racha y el nivel (uno solo, el más útil)
+function coachLine(pid) {
+  const ents = profEntries(pid), goal = goalOf(pid), week = weekSessions(pid).length, b = baselineStreak(ents), L = levelNow(pid);
+  const last = ents.length ? Math.max(...ents.map(e => new Date(e.date).getTime())) : 0, days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  const dow = (today().getDay() + 6) % 7; // 0 = lunes
+  if (!ents.length) return 'Tu primera sesión ya suma XP y empieza tu racha.';
+  if (!b.curDone && b.n > 0 && dow >= 4) return `Esta semana aún no suma: con una luna de 8 minutos mantienes tu racha de ${b.n}.`;
+  if (days != null && days >= 5) return `Hace ${days} días que no entrenas. Hoy es un buen día para volver: una sesión corta también cuenta.`;
+  if (week === goal - 1) return 'Te falta 1 entrenamiento para tu meta semanal (+30 XP).';
+  if (L.next && L.toNext <= 200) return `Te faltan ${L.toNext} XP para ser «${L.next.name}».`;
+  if (week >= goal) return b.weeks >= 2 ? `Meta cumplida y ${b.weeks} semanas seguidas: tu XP sube un ${Math.round(Math.min(10, b.weeks - 1) * 5)} % extra.` : '¡Meta cumplida! Lo que sumes ahora es extra.';
+  return '';
+}
+function levelCardHTML(pid) {
+  const led = ledgerOf(pid), L = levelOf(led.total), wk = weekStart(today()).getTime(), ch = led.challenges[wk] || { ...challengeFor(wk, goalOf(pid)), cur: 0, done: false };
+  return `<button class="card lvl" data-a="levelOpen" aria-label="Nivel ${L.n}, ${esc(L.name)}. Ver niveles y logros">
+    <span class="lvl-row">${lvlBadge(L.n)}<span class="lvl-tx"><small>Nivel ${L.n}</small><b>${esc(L.name)}</b></span><span class="lvl-xp">${L.next ? `${L.toNext} XP para <b>${esc(L.next.name)}</b>` : 'Nivel máximo'}</span></span>
+    <span class="lvl-bar"><i style="width:${Math.round(L.frac * 100)}%"></i></span>
+    <span class="lvl-ch ${ch.done ? 'done' : ''}">${ch.done ? I.check : I.flag}<span>Reto de la semana: ${esc(ch.text)}</span><em>${ch.done ? '+' + XP_RULES.challenge + ' XP' : `${ch.cur}/${ch.target}`}</em></span></button>`;
+}
+function levelSheetHTML(pid) {
+  const pr = store.profile(pid), led = ledgerOf(pid), L = levelOf(led.total), wk = weekStart(today()).getTime(), ch = led.challenges[wk] || { ...challengeFor(wk, goalOf(pid)), cur: 0, done: false };
+  const gear = gearState(pr, L.n), now = gearNow(pr, L.n), b = baselineStreak(profEntries(pid)), mult = Math.round(Math.min(XP_RULES.streakMaxWeeks, Math.max(0, b.weeks - 1)) * XP_RULES.streakStep * 100);
+  const R = XP_RULES;
+  const lvls = LEVELS.map(l => `<div class="lv-item ${l.n <= L.n ? 'on' : ''} ${l.n === L.n ? 'cur' : ''}">${lvlBadge(l.n, 'sm')}<span class="rt"><span class="rtt">${esc(l.name)}</span><span class="rts">${l.n <= L.n ? esc(l.tag) : `${l.xp.toLocaleString('es')} XP`}</span></span>${l.n === L.n ? '<span class="pill">Tú</span>' : l.n < L.n ? `<span class="lv-ok">${I.check}</span>` : ''}</div>`).join('');
+  const gearRows = gear.map(g => `<div class="row gear ${g.owned ? 'own' : ''} ${g.unlocked ? '' : 'locked'}"><span class="rt"><span class="rtt">${esc(g.name)}</span><span class="rts">${g.unlocked ? esc(g.why) : `Se recomienda desde el nivel ${g.lvl}`}</span></span>${g.owned ? `<span class="lv-ok">${I.check}</span>` : g.unlocked ? `<button class="btn tinted small" data-a="gearHave" data-id="${pr.id}" data-g="${g.id}">Ya lo tengo</button>` : `<span class="muted">Nv ${g.lvl}</span>`}</div>`).join('');
+  return `<div class="sheet-head"><span></span><h2>Tu nivel</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body lvl-sheet">
+    <div class="lvl-hero">${lvlBadge(L.n, 'xl')}<p class="lvl-k">Nivel ${L.n}</p><h3>${esc(L.name)}</h3><p class="lvl-tag">${esc(L.tag)}</p>
+      <div class="lvl-bar big"><i style="width:${Math.round(L.frac * 100)}%"></i></div><p class="lvl-sub">${L.total.toLocaleString('es')} XP${L.next ? ` · ${L.toNext} para «${esc(L.next.name)}»` : ''}</p></div>
+    ${group([`<div class="row ch ${ch.done ? 'done' : ''}"><span class="rt"><span class="rtt">${esc(ch.text)}</span><span class="rts">${ch.done ? `¡Cumplido! +${R.challenge} XP` : `Vas ${ch.cur} de ${ch.target} · +${R.challenge} XP al cumplirlo · cambia el lunes`}</span></span><span class="ch-ring">${ringSvg(Math.min(1, ch.cur / ch.target), 40, 5)}</span></div>`], { header: 'Reto de la semana' })}
+    ${now ? group([`<div class="row stack gear-now"><span class="rt"><span class="rtt">${esc(now.name)}</span><span class="rts">${esc(now.why)}</span></span><button class="btn tinted small" data-a="gearHave" data-id="${pr.id}" data-g="${now.id}">Ya lo tengo</button></div>`], { header: 'Tu próximo equipo', footer: 'A medida que subes de nivel, la app te pide un poco más: con más peso, los mismos ejercicios vuelven a hacer efecto.' }) : ''}
+    ${group([row({ title: 'Cómo se gana XP', sub: `Sesión completa: ${R.session} + ${R.perMin} por minuto · probar la novedad: +${R.novelty} · anotar cómo te sentiste: +${R.effort} · primera de la semana: +${R.firstOfWeek} · cumplir tu meta semanal: +${R.goalMet} · reto: +${R.challenge}. Actividades: por minuto según la intensidad.` }), row({ title: 'La racha multiplica', sub: `Cada semana seguida con ejercicio suma +5 % a todo tu XP (hasta +50 %).${mult ? ` Ahora tienes +${mult} %.` : ''}` })], { header: 'XP' })}
+    <h3 class="gh">Niveles</h3><div class="group lv-list">${lvls}</div>
+    <h3 class="gh">Equipo por nivel</h3><div class="group">${gearRows}</div>
+    <button class="btn tinted big" data-a="achOpen" data-id="${pr.id}">${I.sparkle}Ver logros</button></div>`;
+}
+
+
 // ── actividades registradas a mano (bicicleta, caminata…): cuentan para la meta, el calendario y los totales; no para la rotación ni el mapa muscular
 const actOf = x => ACTIVITY_BY_ID[x.activity] || ACTIVITY_BY_ID.otra;
 const intName = v => (INTENSITIES.find(i => i[0] === v) || [])[1] || '';
@@ -303,7 +374,7 @@ function actSheetHTML() {
 }
 
 // texto de una dosis para las sugerencias: «12–15 reps», «30 s»
-const doseNum = d => d.type === 'time' ? fmtSecs(d.secs) : `${d.min === d.max ? d.min : `${d.min}–${d.max}`}${d.unit && d.unit !== 'reps' ? ' ' + d.unit : ''}`;
+const doseNum = d => d.type === 'ladder' ? `escalera ${d.from}→${d.to}` : d.type === 'time' ? fmtSecs(d.secs) : `${d.min === d.max ? d.min : `${d.min}–${d.max}`}${d.unit && d.unit !== 'reps' ? ' ' + d.unit : ''}`;
 // alternativa más fácil: mismo grupo, músculo en foco en común, nivel ≤, solo implementos del plan, que no esté ya en el bloque (prefiere nivel menor)
 function easierAlt(plan, sec, X) {
   const eq = new Set(['ninguno', ...equipOf(plan)]), here = new Set(sec.items.map(i => i.move));
@@ -324,7 +395,8 @@ const VIEWS = {
     const left = Math.max(0, goal - week.length);
     html += `<div class="card week"><div class="wk-top"><p class="wk-num"><b>${week.length}</b> de ${goal} esta semana</p><span class="wk-msg">${week.length >= goal ? '¡Meta cumplida!' : week.length ? `Te ${left === 1 ? 'falta 1' : `faltan ${left}`}` : 'Cuando quieras'}</span></div>
       <div class="wk-bar" role="img" aria-label="${week.length} de ${goal} sesiones esta semana"><i style="width:${Math.min(100, Math.round(week.length / goal * 100))}%"></i></div>
-      <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}<button class="act-btn" data-a="actAdd" data-id="${s.activeProfile}">${I.plus}Registrar actividad</button></div>`;
+      <div class="days">${DAYS.map((d, i) => `<span class="day ${trainedDays.has(i) ? 'on' : ''} ${i === (now.getDay() + 6) % 7 ? 'today-d' : ''}"><i>${trainedDays.has(i) ? I.check : ''}</i>${d}</span>`).join('')}</div>${streakLine(s.activeProfile)}${(c => c ? `<p class="coach">${esc(c)}</p>` : '')(coachLine(s.activeProfile))}<button class="act-btn" data-a="actAdd" data-id="${s.activeProfile}">${I.plus}Registrar actividad</button></div>`;
+    html += levelCardHTML(s.activeProfile);
     // oferta amable de recordatorios (una vez, tras la 2.ª sesión completa; se puede descartar para siempre)
     if (!s.settings.reminderOffer && !remOf(store.active).on && profEntries(s.activeProfile).filter(h => !h.partial).length >= 2) html += `<div class="card install offer">${I.bell}<div><b>¿Te recordamos entrenar?</b><p>Elige días y hora; aparece en tu Calendario con una alerta.</p><div class="offer-btns"><button class="btn tinted small" data-a="offerGo">Configurar</button><button class="btn plain small" data-a="offerNo">Ahora no</button></div></div><button class="iconbtn" data-a="offerNo" aria-label="Descartar">${I.x}</button></div>`;
     if (p) {
@@ -334,6 +406,7 @@ const VIEWS = {
       html += `<div class="card today"><div class="today-top"><p class="eyebrow">${s.history.length ? 'Te toca hoy' : 'Para empezar'}${isDuo(p) ? ' · en pareja' : ''}</p><div class="thumbstack">${thumbs.map(m => thumb(m, 1, pp0 ? pp0[0].model : undefined)).join('')}</div></div>
         <h2>${esc(p.name)}</h2><p class="sub">${esc(isDuo(p) ? people(p).map(x => x.name).join(' + ') : (p.subtitle || ''))}</p>
         <div class="mchips eqrow ${ui.eqOpen.home ? 'open' : ''}"><span class="mchip">${I.clock}${planMins(p)}</span>${kcalChip(planKcal(p))}<span class="mchip">${I.grid}${nSec} ${nSec === 1 ? 'bloque' : 'bloques'}</span>${eqChips(eq.length ? eq : ['ninguno'], 'home', { plan: p.id })}</div>
+        ${novHTML(p, 'home')}
         <button class="btn primary cta big" data-a="start" data-id="${p.id}">${I.play}Comenzar</button>
         <button class="btn plain" data-a="openPlan" data-id="${p.id}">Ver plan</button></div>`;
     }
@@ -362,6 +435,8 @@ const VIEWS = {
       ${equipOf(p).length ? `<div class="mchips eqrow plan-eq ${ui.eqOpen['plan:' + p.id] ? 'open' : ''}">${eqChips(equipOf(p), 'plan:' + p.id, { plan: p.id })}</div>` : ''}
       <div class="btnrow"><button class="btn primary cta" data-a="start" data-id="${p.id}">${I.play}Comenzar</button><button class="btn tinted icon" data-a="planMenu" data-id="${p.id}" aria-label="Más opciones" style="min-height:60px;border-radius:20px">${I.more}</button></div>
       ${p.goal ? `<p class="goal">${esc(p.goal)}</p>` : ''}</div>`;
+      if (p.updateAvailable && store.isBuiltin(p.id)) html += `<div class="card upd">${I.sparkle}<div><b>Hay una versión nueva de ${esc(p.name)}</b><p>Más ejercicios multiarticulares, calentamiento de 2 minutos y un final que quema. Tu versión tiene cambios tuyos: tú decides.</p><div class="offer-btns"><button class="btn tinted small" data-a="planUpdate" data-id="${p.id}">Usar la nueva</button><button class="btn plain small" data-a="planKeep" data-id="${p.id}">Mantener la mía</button></div></div></div>`;
+      html += novHTML(p, 'plan');
     }
     let mapLoad = null, mapOpts = null;
     if (!editing) {
@@ -633,9 +708,12 @@ function activityHTML(pr) {
   const mins = Math.round(h.reduce((a, x) => a + (x.secs || 0), 0) / 60);
   if (!ui.cal) ui.cal = { y: now.getFullYear(), m: now.getMonth() };
   let html = `<button class="act-btn first" data-a="actAdd" data-id="${pr.id}">${I.plus}Registrar actividad</button><div class="stats"><div><b>${h.length}</b><span>Sesiones</span></div><div><b>${month.length}</b><span>Este mes</span></div><div><b>${mins}</b><span>Minutos</span></div><div><b>${streakWeeks(pr.id)}</b><span>Semanas seguidas</span></div></div>`;
+  html += levelCardHTML(pr.id);
+  html += trendsHTML(pr);
   html += teWeekHTML(pr);
   html += calendarHTML(h);
   html += histMapHTML(pr);
+  html += exProgressHTML(pr);
   html += achievementsHTML(pr);
   if (!h.length) return html + `<div class="emptystate"><img src="img/cover.webp" alt=""><p><b>Aún no hay sesiones</b></p><p class="muted">Cuando termines un entrenamiento aparecerá aquí.</p></div>`;
   const byMonth = {};
@@ -646,10 +724,75 @@ function activityHTML(pr) {
   return html;
 }
 
+// ── Logros (v1.27): desbloqueados con fecha y, debajo, los que faltan con su progreso
 function achievementsHTML(pr) {
-  const have = pr.milestones || {}, ids = MILESTONES.filter(m => have[m.id]).reverse();
-  if (!ids.length) return '';
-  return group(ids.map(m => row({ icon: `<span class="ri-ms">${I[m.icon] || I.sparkle}</span>`, title: esc(m.name), sub: esc(m.desc), right: `<span class="muted">${dShort(have[m.id])}</span>` })), { header: `Logros · ${ids.length} de ${MILESTONES.length}` });
+  const have = pr.milestones || {}, got = MILESTONES.filter(m => have[m.id]);
+  const st = statsOf(profEntries(pr.id), pr.id, goalOf(pr.id));
+  const nextUp = MILESTONES.filter(m => !have[m.id]).map(m => ({ m, p: m.p(st) })).sort((x, y) => (y.p[0] / y.p[1]) - (x.p[0] / x.p[1]))[0];
+  return `<button class="card ach-card" data-a="achOpen" data-id="${pr.id}"><span class="ach-ic">${I.trophy}</span><span class="rt"><span class="rtt">Logros · ${got.length} de ${MILESTONES.length}</span><span class="rts">${nextUp ? `Próximo: ${esc(nextUp.m.name)} · ${nextUp.p[0]}/${nextUp.p[1]}` : '¡Todos desbloqueados!'}</span></span><span class="chev">${I.chevR}</span></button>`;
+}
+function achSheetHTML(pid) {
+  const pr = store.profile(pid), have = pr.milestones || {}, st = statsOf(profEntries(pid), pid, goalOf(pid));
+  const got = MILESTONES.filter(m => have[m.id]).sort((x, y) => (have[y.id] > have[x.id] ? 1 : -1));
+  const todo = MILESTONES.filter(m => !have[m.id]).map(m => ({ m, p: m.p(st) })).sort((x, y) => (y.p[0] / y.p[1]) - (x.p[0] / x.p[1]));
+  const ic = m => `<span class="ri-ms">${I[m.icon] || I.sparkle}</span>`;
+  const rowsGot = got.map(m => row({ icon: ic(m), title: esc(m.name), sub: esc(m.desc), right: `<span class="muted">${dShort(have[m.id])}</span>` }));
+  const rowsTodo = todo.map(({ m, p }) => `<div class="row ach-lock"><span class="ri"><span class="ri-ms off">${I.lock}</span></span><span class="rt"><span class="rtt">${esc(m.name)}</span><span class="rts">${esc(m.desc)}</span>${p[1] > 1 ? `<span class="ach-bar"><i style="width:${Math.round(p[0] / p[1] * 100)}%"></i></span>` : ''}</span><span class="muted ach-n">${p[1] > 1 ? `${p[0].toLocaleString('es')}/${p[1].toLocaleString('es')}` : ''}</span></div>`);
+  return `<div class="sheet-head"><span></span><h2>Logros</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div><div class="sheet-body">
+    <p class="gf center">${got.length} de ${MILESTONES.length} desbloqueados${S().profiles.length > 1 ? ` · ${esc(pr.name)}` : ''}</p>
+    ${got.length ? group(rowsGot, { header: 'Desbloqueados' }) : ''}${todo.length ? group(rowsTodo, { header: 'Por desbloquear' }) : ''}</div>`;
+}
+
+// ── Tendencias (v1.27): barras por semana de las últimas 12 (minutos, sesiones, kcal o XP), como en Salud o Garmin.
+// Una sola serie en el color de acento, la semana en curso resaltada; tocar una barra muestra su valor arriba.
+const TREND = { min: ['Minutos', 'min'], n: ['Sesiones', ''], kcal: ['kcal', 'kcal'], xp: ['XP', 'XP'] };
+function trendData(pr, k) {
+  const W = 12, end = weekStart(today()).getTime(), WK = 7 * 864e5, ents = profEntries(pr.id), led = k === 'xp' ? ledgerOf(pr.id) : null;
+  const vals = Array.from({ length: W }, (_, i) => ({ t: end - (W - 1 - i) * WK, v: 0 }));
+  ents.forEach(e => {
+    const t = weekStart(new Date(e.date)).getTime(), i = vals.findIndex(x => x.t === t); if (i < 0) return;
+    vals[i].v += k === 'min' ? (e.secs || 0) / 60 : k === 'n' ? 1 : k === 'kcal' ? ((e.kcal && e.kcal[pr.id]) || 0) : (led.byId[e.id || e.date] || 0);
+  });
+  if (led) vals.forEach(x => { const c = led.challenges[x.t]; if (c && c.done) x.v += XP_RULES.challenge; });
+  vals.forEach(x => { x.v = Math.round(x.v); });
+  return vals;
+}
+// barra con las esquinas de arriba redondeadas (4 px), apoyada en la línea base
+const barPath = (x, y0, w, h) => { const r = Math.min(4, h, w / 2); return `M${x.toFixed(1)} ${y0.toFixed(1)}V${(y0 - h + r).toFixed(1)}Q${x.toFixed(1)} ${(y0 - h).toFixed(1)} ${(x + r).toFixed(1)} ${(y0 - h).toFixed(1)}H${(x + w - r).toFixed(1)}Q${(x + w).toFixed(1)} ${(y0 - h).toFixed(1)} ${(x + w).toFixed(1)} ${(y0 - h + r).toFixed(1)}V${y0.toFixed(1)}Z`; };
+function trendsHTML(pr) {
+  const k = TREND[ui.trend] ? ui.trend : 'min', vals = trendData(pr, k), [name, unit] = TREND[k];
+  if (!profEntries(pr.id).length) return '';
+  const W = 340, H = 150, L = 4, R = 4, T = 18, B = 22, pw = W - L - R, ph = H - T - B, n = vals.length, gap = 4, bw = (pw - gap * (n - 1)) / n, y0 = T + ph;
+  const goal = k === 'n' ? goalOf(pr.id) : null, max = Math.max(1, ...vals.map(x => x.v), goal || 0) * 1.12;
+  const Y = v => y0 - v / max * ph;
+  const sum4 = a => a.reduce((t, x) => t + x.v, 0) / 4, last4 = sum4(vals.slice(-4)), prev4 = sum4(vals.slice(-8, -4));
+  const d = prev4 > 0 ? Math.round((last4 - prev4) / prev4 * 100) : null, avg = Math.round(last4);
+  const lab = t => new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short' }).replace('.', '');
+  const bars = vals.map((x, i) => {
+    const x0 = L + i * (bw + gap), h = x.v ? Math.max(3, y0 - Y(x.v)) : 0;
+    return `<g class="tb ${i === n - 1 ? 'cur' : ''}" data-a="trendBar" data-v="${x.v}" data-t="${lab(x.t)}" role="img" aria-label="Semana del ${lab(x.t)}: ${x.v} ${unit || name.toLowerCase()}"><rect x="${(x0 - gap / 2).toFixed(1)}" y="${T}" width="${(bw + gap).toFixed(1)}" height="${ph}" class="tb-hit"/>${h ? `<path d="${barPath(x0, y0, bw, h)}" class="tb-bar"/>` : ''}</g>`;
+  }).join('');
+  const goalLine = goal ? `<line x1="${L}" x2="${W - R}" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}" class="tgoal"/><text x="${W - R}" y="${(Y(goal) - 4).toFixed(1)}" text-anchor="end" class="ttxt">meta ${goal}</text>` : '';
+  const xl = [0, 6, n - 1].map(i => `<text x="${(L + i * (bw + gap) + (i === 0 ? 0 : i === n - 1 ? bw : bw / 2)).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" class="ttxt">${i === n - 1 ? 'esta' : lab(vals[i].t)}</text>`).join('');
+  const u = unit || (avg === 1 ? 'sesión' : 'sesiones');
+  return `<div class="card trend"><div class="tr-head"><h3>${I.chart}Tendencias</h3><p class="tr-read" id="trRead"><b>${avg.toLocaleString('es')}</b> ${esc(u)} por semana${d ? ` <span class="tr-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '↑' : '↓'} ${Math.abs(d)} %</span>` : ''}<small class="muted">Promedio de las últimas 4 semanas</small></p></div>
+    ${seg('trend', '', Object.entries(TREND).map(([v, [l]]) => [v, l]), k)}
+    <svg class="tchart" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(name)} por semana, últimas 12 semanas">${goalLine}${bars}<line x1="${L}" x2="${W - R}" y1="${y0}" y2="${y0}" class="tbase"/>${xl}</svg>
+    <p class="gf">Toca una barra para ver esa semana.${d ? ' La flecha compara las últimas 4 semanas con las 4 anteriores.' : ''}</p></div>`;
+}
+// progreso por ejercicio: máximo de repeticiones por serie en cada sesión (repeticiones reales anotadas, v1.18)
+function exProgressHTML(pr) {
+  const by = {};
+  profEntries(pr.id).filter(e => e.reps && e.reps[pr.id]).sort((a, b) => new Date(a.date) - new Date(b.date))
+    .forEach(e => Object.entries(e.reps[pr.id]).forEach(([id, ns]) => { if (ns && ns.length) (by[id] || (by[id] = [])).push(Math.max(...ns)); }));
+  const list = Object.entries(by).filter(([id, v]) => v.length >= 2 && MOVE_BY_ID[id]).sort((a, b) => b[1].length - a[1].length).slice(0, 5);
+  if (!list.length) return '';
+  const spark = v0 => {
+    const v = v0.slice(-10), W = 84, H = 28, lo = Math.min(...v), hi = Math.max(...v), sp = Math.max(1, hi - lo);
+    const pts = v.map((n, i) => [3 + i * (W - 6) / Math.max(1, v.length - 1), H - 5 - (n - lo) / sp * (H - 10)]), q = pts[pts.length - 1];
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')}"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.5"/></svg>`;
+  };
+  return group(list.map(([id, v]) => { const f = v[0], l = v[v.length - 1], dd = l - f; return row({ icon: thumb(MOVE_BY_ID[id]), title: esc(MOVE_BY_ID[id].name), sub: `${f} → ${l} reps por serie${dd > 0 ? ` · +${dd}` : ''} · ${v.length} sesiones`, right: spark(v), cls: 'withthumb exprog' }); }), { header: 'Progreso por ejercicio', footer: 'Máximo de repeticiones por serie que anotaste en cada sesión.' });
 }
 
 // ── Cuerpo: peso con fecha (y estatura opcional), gráfico, IMC discreto y totales
@@ -892,11 +1035,12 @@ function itemSheetHTML(pid, si, ii, side = 'a') {
   const p = store.plan(pid), it = p.sections[si].items[ii], duo = isDuo(p), pp = people(p);
   const h = side === 'b' ? it.b : it, m = MOVE_BY_ID[h.move], d = doseOf(h);
   const base = `data-p="${pid}" data-s="${si}" data-i="${ii}" data-side="${side}"`;
-  const types = [['time', 'Tiempo'], ['reps', 'Repeticiones']];
+  const types = [['time', 'Tiempo'], ['reps', 'Repeticiones'], ['ladder', 'Escalera']];
   if (m.dose.type === 'phases' || d.type === 'phases') types.push(['phases', 'Fases']);
   let body = '';
   if (d.type === 'time') body = group([row({ title: 'Duración', right: stepper('dose', `${base} data-k="secs" data-st="5" data-min="5" data-max="600"`, fmtSecs(d.secs)) }), row({ title: 'Por lado', sub: 'Se repite en el lado izquierdo', right: toggle('dose:perSide', d.perSide, base) })]);
   if (d.type === 'reps') body = group([row({ title: 'Mínimo', right: stepper('dose', `${base} data-k="min" data-st="1" data-min="1" data-max="100"`, d.min) }), row({ title: 'Máximo', right: stepper('dose', `${base} data-k="max" data-st="1" data-min="1" data-max="100"`, d.max) }), row({ title: 'Por lado', right: toggle('dose:perSide', d.perSide, base) }), row({ title: 'Alternadas', right: toggle('dose:alternating', d.alternating, base) })]);
+  if (d.type === 'ladder') body = group([row({ title: 'Desde', sub: 'Repeticiones de la primera serie', right: stepper('dose', `${base} data-k="from" data-st="1" data-min="1" data-max="30"`, d.from) }), row({ title: 'Hasta', right: stepper('dose', `${base} data-k="to" data-st="1" data-min="1" data-max="30"`, d.to) }), row({ title: 'Descanso entre series', right: stepper('dose', `${base} data-k="rest" data-st="5" data-min="5" data-max="90"`, fmtSecs(d.rest)) }), row({ title: 'Por lado', right: toggle('dose:perSide', d.perSide, base) })], { footer: 'Series cortas que suben de a una repetición con descansos breves: el músculo no alcanza a recuperarse y cada serie exige más.' });
   if (d.type === 'phases') body = group(d.phases.map((ph, k) => row({ title: esc(ph.label) + (ph.perSide ? ' <span class="muted">· c/lado</span>' : ''), sub: `Posición ${ph.pos + 1}`, right: stepper('phase', `${base} data-k="${k}" data-st="5" data-min="5" data-max="300"`, fmtSecs(ph.secs)) })));
   return `<div class="sheet-head"><span></span><h2>${esc(duo ? 'Ejercicio en pareja' : m.name)}</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div>
     <div class="sheet-body">${duo ? seg('itemSide', base, [['a', esc(pp[0].name)], ['b', esc(pp[1].name)]], side) : ''}
@@ -1020,6 +1164,23 @@ const A = {
   showPos: el => { stopAnim(); ui.moveShow[el.dataset.id] = +el.dataset.v; render(); },
   animMove: el => { const id = el.dataset.id; if (anim && anim.id === id) { stopAnim(); } else { stopAnim(); anim = { id }; } render(); },
   goalStep: el => { const pr = store.active; pr.weeklyGoal = clamp(goalOf(pr.id) + +el.dataset.d, 1, 7); store.save(); render(); },
+  trend: el => { ui.trend = el.dataset.v; render(); },
+  trendBar: el => {
+    const r = $('#trRead'), k = TREND[ui.trend] ? ui.trend : 'min';
+    if (r) r.innerHTML = `<b>${(+el.dataset.v).toLocaleString('es')}</b> ${esc(TREND[k][1] || 'sesiones')}<small class="muted">Semana del ${esc(el.dataset.t)}</small>`;
+    document.querySelectorAll('.tchart .tb.sel').forEach(x => x.classList.toggle('sel', false));
+    el.classList.toggle('sel', true);
+  },
+  // rotación (v1.27)
+  novOther: el => { const R = rot(), c = R.cur[el.dataset.id]; if (c) { R.cur[el.dataset.id] = { skip: [...(c.skip || []), c.to].slice(-12) }; } sfx.tap(); const n = novelty(store.plan(el.dataset.id)); render(); if (!n) toast('No hay otra alternativa compatible por ahora'); },
+  novOff: el => { rot().cur[el.dataset.id] = { off: true }; store.save(); render(); },
+  novOn: el => { delete rot().cur[el.dataset.id]; store.save(); render(); },
+  // niveles y logros
+  levelOpen: () => openSheet(levelSheetHTML(S().activeProfile), { cls: 'tall' }),
+  achOpen: el => { closeSheet(); setTimeout(() => openSheet(achSheetHTML(el.dataset.id), { cls: 'tall' }), 260); },
+  gearHave: el => { const pr = store.profile(el.dataset.id); pr.gear = pr.gear || {}; pr.gear[el.dataset.g] = todayISO(); store.save(); refreshSheet(levelSheetHTML(pr.id)); toast('Anotado. Ajusta el peso en Perfil → Cargas'); },
+  planUpdate: el => { const pl = store.plan(el.dataset.id); if (!pl) return; const before = clone(pl); store.restoreBuiltin(pl.id); render(); undoToast('Plan actualizado', () => { const i = S().plans.findIndex(x => x.id === before.id); if (i >= 0) S().plans[i] = before; store.save(); render(); }); },
+  planKeep: el => { const pl = store.plan(el.dataset.id); if (!pl) return; delete pl.updateAvailable; store.save(); render(); toast('Mantienes tu versión'); },
   toggleStar: el => { const pl = store.plan(el.dataset.id); if (!pl) return; store.setStar(pl.id, !pl.starred); render(); toast(pl.starred ? `«${pl.name}» destacado` : `«${pl.name}» archivado`); },
   recapOpen: el => openRecap(el.dataset.pid, +el.dataset.y, +el.dataset.m),
   recapShare: async () => {
@@ -1147,7 +1308,7 @@ const A = {
   profStep: el => { const L = profOf(el.dataset.id).loads, k = el.dataset.k; L[k] = Math.round(clamp((L[k] || 0) + +el.dataset.d * +el.dataset.st, 0, +el.dataset.max) * 10) / 10; store.save(); refreshSheet(profileSheetHTML(el.dataset.id)); },
   doseType: el => {
     const h = holderOf(el), m = MOVE_BY_ID[h.move], v = el.dataset.v;
-    if (v === 'time') h.dose = { type: 'time', secs: 30 }; else if (v === 'reps') h.dose = { type: 'reps', min: 10, max: 12 }; else h.dose = clone(m.dose.type === 'phases' ? m.dose : doseOf(h));
+    if (v === 'time') h.dose = { type: 'time', secs: 30 }; else if (v === 'reps') h.dose = { type: 'reps', min: 10, max: 12 }; else if (v === 'ladder') h.dose = { type: 'ladder', from: 3, to: 7, rest: 15 }; else h.dose = clone(m.dose.type === 'phases' ? m.dose : doseOf(h));
     store.save(); refreshItem(el);
   },
   dose: el => {
@@ -1155,6 +1316,8 @@ const A = {
     h.dose[k] = clamp((h.dose[k] || 0) + +el.dataset.d * +el.dataset.st, +el.dataset.min, +el.dataset.max);
     if (k === 'min' && h.dose.max < h.dose.min) h.dose.max = h.dose.min;
     if (k === 'max' && h.dose.min > h.dose.max) h.dose.min = h.dose.max;
+    if (k === 'from' && h.dose.to < h.dose.from) h.dose.to = h.dose.from;
+    if (k === 'to' && h.dose.from > h.dose.to) h.dose.from = h.dose.to;
     store.save(); refreshItem(el);
   },
   phase: el => {
@@ -1282,6 +1445,9 @@ const A = {
     <p class="gf">Es una estimación relativa a partir de los datos del ejercicio, sin pulso: sirve para comparar tus sesiones entre sí, no como medida fisiológica. En «Esta semana», la sesión más exigente cuenta completa y las demás suman un 15 % de su valor.</p></div>`),
   pEffort: el => P.setEffort(+el.dataset.v),
   pEffortOpen: () => P.setEffort(null),
+  pNov: el => P.novPick(el.dataset.k),
+  pToPoster: () => P.renderPoster(), pToFeedback: () => P.renderDone(),
+  pSelfie: () => P.selfie(),
   pPhoto: () => {
     const show = () => showCard(P.entryId, () => P.cardInfo(), () => { P.photo = false; P.paintPhoto(); });
     if (P.photo) show(); else pickPhoto(P.entryId, () => { P.photo = true; P.paintPhoto(); show(); });
@@ -1381,8 +1547,8 @@ function applyTheme() {
 const P = {
   steps: null, i: 0, endsAt: 0, remain: 0, paused: false, stepStart: 0, sessionStart: 0, active: 0, worked: 0, lastBeep: null, timer: null, stops: [], mood: null, plan: null, wake: null, doneSections: new Set(), onlySection: null, duoMarks: {}, log: {}, result: null, adj: {}, analysis: null, sugg: null, reps: {}, pend: null, effort: null, entryId: null, photo: false,
 
-  start(plan, onlySection) {
-    this.plan = plan; this.onlySection = onlySection; this.steps = buildSteps(plan, set(), onlySection);
+  start(plan, onlySection, nov = null) {
+    this.plan = plan; this.nov = nov; this.novKept = null; this.xpPrev = null; this.screen = null; this.onlySection = onlySection; this.steps = buildSteps(plan, set(), onlySection);
     this.totalWork = this.steps.filter(s => s.type === 'work').length;
     this.i = 0; this.worked = 0; this.mood = null; this.paused = false; this.active = 0; this.doneSections = new Set();
     this.sessionStart = Date.now(); this.lastTick = Date.now(); this.log = {}; this.result = null; this.adj = {}; this.analysis = null; this.sugg = null; this.adjUndo = null;
@@ -1393,6 +1559,9 @@ const P = {
     this.requestWake();
   },
   get step() { return this.steps[this.i]; },
+  isNov(s) { return !!(this.nov && s && s.type === 'work' && s.sectionIdx === this.nov.sec && s.itemIdx === this.nov.idx); },
+  // ¿alcanzó a hacer al menos una serie de la novedad?
+  novTried() { return !!(this.nov && this.steps && this.steps.some(s => this.isNov(s) && s._done)); },
   get duo() { return isDuo(this.plan); },
   enter(i, silent = false) {
     this.i = i; const s = this.step; this.stepStart = Date.now(); this.lastBeep = null; this.duoMarks = {};
@@ -1537,7 +1706,7 @@ const P = {
     } else if (isWork) {
       const m = s.move;
       center = `${mediaHTML(m, s.pos ?? 0, { id: 'pm0', extra: s.pos == null && m.positions.length > 1 ? `<button class="p-animbtn" data-a="pAnimToggle" aria-label="Animación">${st.animate ? I.pause : I.play}</button>` : '' })}
-        <div class="p-title"><h2>${esc(m.name)}</h2><p>${s.sideName ? `<span class="side-chip ${s.side === 1 ? 'r' : 'l'}">${esc(s.sideName)}</span>` : ''}${esc([s.sub, ...(s.dose && s.dose.note && s.dose.note !== s.sub ? [s.dose.note] : [])].filter(Boolean).join(' · '))}</p></div>
+        <div class="p-title"><h2>${esc(m.name)}${this.isNov(s) ? '<span class="nov-badge">Nuevo</span>' : ''}</h2><p>${s.sideName ? `<span class="side-chip ${s.side === 1 ? 'r' : 'l'}">${esc(s.sideName)}</span>` : ''}${esc([s.sub, ...(s.dose && s.dose.note && s.dose.note !== s.sub ? [s.dose.note] : [])].filter(Boolean).join(' · '))}</p></div>
         <div class="p-meter">${s.secs != null ? `<div class="p-ring has-prog">${bigRing()}<div class="p-time" id="pTime">${clock(Math.ceil(this.remain))}</div>${progHTML(s)}</div>` : `<div class="p-reps"><b>${esc(s.reps.split(' ')[0])}</b><span>${esc(s.reps.split(' ').slice(1).join(' '))}</span><em id="pTime">${clock(0)}</em>${progHTML(s)}</div>`}
           <p class="p-cue">${I.check}${esc(m.cue)}</p>${m.setup ? `<p class="p-setup">${esc(m.setup)}</p>` : ''}</div>`;
     } else {
@@ -1642,6 +1811,8 @@ const P = {
       const d = doseOf(this.plan.sections[it.sec].items[it.idx]);
       return { ...it, skipped: rs.filter(r => r.sk).length, slow: rs.filter(r => r.slow).length, low: rs.filter(r => r.low).length, hitMax: d.type !== 'reps' || (it.reps.length > 0 && it.reps.every(n => n >= d.max)), mean: it.ratios.length ? it.ratios.reduce((a, b) => a + b, 0) / it.ratios.length : 1 };
     });
+    const nv = this.nov, items2 = nv ? items.filter(it => !(it.sec === nv.sec && it.idx === nv.idx)) : items;
+    items.length = 0; items.push(...items2);
     const easy = {};
     items.filter(it => !it.skipped && !it.slow && !it.unknown).forEach(it => { const d = doseOf(this.plan.sections[it.sec].items[it.idx]); easy[it.move.id] = d.type === 'reps' ? (it.hitMax ? d.max : Math.min(d.max, ...it.reps)) : 0; });
     return { items, easy };
@@ -1677,7 +1848,7 @@ const P = {
   cardInfo() {
     const R = this.result || this.summarize(), pid = this.wpid, ms = this.msNow ? MILESTONE_BY_ID[this.msNow] : null;
     return posterData(pid, { planName: this.plan.name, date: new Date(this.sessionStart).toISOString(), secs: Math.round(this.active), kcal: R.kcal[pid], effect: this.effectNow(), streak: baselineStreak([...profEntries(pid), { date: new Date(this.sessionStart).toISOString() }], new Date(this.sessionStart)).n,
-      effort: this.effort, moveSecs: R.moveSecs && R.moveSecs[pid], reps: R.reps && R.reps[pid], milestone: ms ? ms.name : null });
+      effort: this.effort, moveSecs: R.moveSecs && R.moveSecs[pid], reps: R.reps && R.reps[pid], milestone: (x => x && x.L.n > x.L0.n ? `Nivel ${x.L.n} · ${x.L.name}` : ms ? ms.name : null)(this.duo ? null : this.xpInfo()) });
   },
   paintPhoto() { const b = $('#pPhotoBtn span'); if (b) b.textContent = this.photo ? 'Ver foto' : 'Foto'; },
   // barras del efecto del entrenamiento (Fuerza / Cardio, 0–5) para la pantalla final
@@ -1695,6 +1866,7 @@ const P = {
     this.effort = v; if (v) sfx.tap();
     const q = $('#pEffort'); if (q) q.innerHTML = this.effortHTML();
     const t = $('#pEff'); if (t) t.innerHTML = this.effectHTML();
+    this.paintXP();
     // «duro» o «muy duro»: hoy no se propone subir nada (si aún no se aplicó); al bajar vuelve a evaluarse
     if (!(this.sugg && this.sugg.done)) { this.sugg = this.suggest(); const b = $('#pAdjBox'); if (b) b.innerHTML = this.adjHTML(); const c = $('#player .p-center.done'); if (c) c.classList.toggle('has-adj', !!this.sugg); }
   },
@@ -1717,7 +1889,7 @@ const P = {
   },
   adjPick(k) {
     const g = this.sugg; if (!g || g.done) return;
-    const sec = this.plan.sections[g.sec], it = sec && sec.items[g.idx];
+    const base = store.plan(this.plan.id) || this.plan, sec = base.sections[g.sec], it = sec && sec.items[g.idx];
     const dis = () => { S().adjust.dismissed[g.key] = new Date().toISOString(); };
     let msg = null, undo = null;
     if (!it || it.move !== g.move.id) { g.done = 'Ese ejercicio ya cambió en el plan'; }
@@ -1744,8 +1916,9 @@ const P = {
   finish() {
     clearInterval(this.timer); this.stopFrames(); this.releaseWake();
     this.endAt = Date.now(); this.healthSent = false; this.hideReps();
-    this.result = this.summarize();
+    this.result = this.summarize(); this.msNow = undefined; this.wpid = null;
     this.analysis = this.analyze(); this.sugg = this.suggest();
+    { const R = this.result, pid = R.pids.includes(S().activeProfile) ? S().activeProfile : R.pids[0]; this.wpid = pid; this.xpPrev = ledgerOf(pid).total; }
     sfx.done(); say('¡Entrenamiento completado! Muy bien.');
     this.renderDone();
   },
@@ -1780,36 +1953,97 @@ const P = {
     const e = sessionEffect({ moveSecs: (R.moveSecs || {})[pid], secs: Math.round(this.active), sets, effort: this.effort }, moveLookup);
     return { str: e.str, aer: e.aer };
   },
+  // la sesión como entrada de historial (sin guardar): para calcular el XP que suma antes de «Terminar»
+  pendingEntry() {
+    const R = this.result || this.summarize();
+    return { id: this.entryId, date: new Date(this.sessionStart).toISOString(), planId: this.plan.id, secs: Math.round(this.active), profiles: R.pids, kcal: R.kcal, moveSecs: R.moveSecs, ...(this.effort ? { effort: this.effort } : {}), ...(this.novTried() ? { novelty: { from: this.nov.from, to: this.nov.to } } : {}), ...(this.photo ? { photo: true } : {}) };
+  },
+  xpInfo() {
+    const pid = this.wpid, before = this.xpPrev != null ? this.xpPrev : (this.xpPrev = ledgerOf(pid).total), after = ledgerOf(pid, this.pendingEntry()).total;
+    return { gain: after - before, L0: levelOf(before), L: levelOf(after) };
+  },
+  xpHTML() {
+    const x = this.xpInfo(), up = x.L.n > x.L0.n;
+    return `<div class="p-lvl ${up ? 'up' : ''}">${lvlBadge(x.L.n)}<div class="p-lvl-tx"><small>${up ? '¡Subiste de nivel!' : `Nivel ${x.L.n}`}</small><b>${esc(x.L.name)}</b><span class="lvl-bar"><i style="width:${Math.round(x.L.frac * 100)}%"></i></span><em>${up ? esc(x.L.tag) : x.L.next ? `${x.L.toNext} XP para «${esc(x.L.next.name)}»` : 'Nivel máximo'}</em></div></div>`;
+  },
+  paintXP() { const a = $('#pXP'); if (a) a.innerHTML = this.xpHTML(); const g = $('#pXPgain'); if (g) g.textContent = `+${this.xpInfo().gain}`; },
+  // novedad: ¿se queda en el plan?
+  novHTML() {
+    const n = this.nov; if (!n) return '';
+    const to = MOVE_BY_ID[n.to], from = MOVE_BY_ID[n.from], b = (k, l, cls = '') => `<button class="btn tinted dark ${cls}" data-a="pNov" data-k="${k}">${esc(l)}</button>`;
+    if (!this.novTried()) return `<div class="p-adj p-nov"><small>Novedad de hoy</small><p>No alcanzaste a probar «${esc(to.name)}»: te la proponemos la próxima vez.</p></div>`;
+    if (this.novKept === true) return `<div class="p-adj p-nov ok" role="status"><p>${I.check}<span>«${esc(to.name)}» se queda en ${esc(this.plan.name)}</span></p><button class="btn plain dark small" data-a="pNov" data-k="undo">Cambiar</button></div>`;
+    if (this.novKept === false) return `<div class="p-adj p-nov ok" role="status"><p>${I.check}<span>Vuelve «${esc(from.name)}»</span></p><button class="btn plain dark small" data-a="pNov" data-k="undo">Cambiar</button></div>`;
+    return `<div class="p-adj p-nov rise d3"><small>${I.sparkle}Novedad de hoy</small><p>¿Te quedas con «${esc(to.name)}» en vez de «${esc(from.name)}»?</p><div class="p-adj-btns">${b('keep', 'Me la quedo')}${b('back', `Vuelve ${from.name}`, 'ghost')}</div></div>`;
+  },
+  novPick(k) {
+    this.novKept = k === 'keep' ? true : k === 'back' ? false : null; sfx.tap();
+    const c = $('#pNovBox'); if (c) c.innerHTML = this.novHTML();
+  },
+  // al guardar: aplica la decisión sobre la novedad al plan guardado y deja lista la rotación para la próxima vez
+  settleNovelty(partial) {
+    const n = this.nov, R = rot(); if (!n) return null;
+    if (partial && !this.novTried()) return null;   // no la probó: se vuelve a proponer
+    const base = store.plan(this.plan.id), now = new Date().toISOString();
+    const tried = this.novTried(), kept = tried && this.novKept === true;
+    if (kept && base) {
+      const sec = base.sections[n.sec], k = sec ? sec.items.findIndex(it => it.move === n.from) : -1;
+      if (k >= 0 && !base.sections.some(x => x.items.some(it => it.move === n.to))) sec.items[k] = { ...sec.items[k], move: n.to, dose: clone(n.dose) };
+    }
+    if (tried) { R.tried[n.to] = now; if (!kept) R.rejected[`${n.from}>${n.to}`] = (R.rejected[`${n.from}>${n.to}`] || 0) + (this.novKept === false ? 1 : 0); }
+    (R.last[this.plan.id] || (R.last[this.plan.id] = {}))[kept ? n.to : n.from] = now;
+    delete R.cur[this.plan.id];
+    return tried ? { from: n.from, to: n.to, kept } : null;
+  },
+  // ── pantalla 1: cómo te fue (novedad, ajuste, esfuerzo, XP y nivel)
   renderDone() {
-    const el = $('#player'); el.className = 'on t-done';
+    const el = $('#player'); el.className = 'on t-done'; this.screen = 'feedback';
     const pp = this.duo ? people(this.plan) : [{ profile: S().activeProfile, name: store.active.name }];
     const R = this.result || (this.result = this.summarize());
     const who = pp.map(x => x.name).filter(Boolean).join(' y ');
     const sum = { secs: Math.round(this.active), worked: this.worked, blocks: this.doneSections.size, planId: this.plan.id, profiles: R.pids, kcal: R.kcal, result: R };
     const wpid = R.pids.includes(S().activeProfile) ? S().activeProfile : R.pids[0], goal = goalOf(wpid), week = weekSessions(wpid).length + 1;
-    const ms = newMilestoneFor(wpid, R, this.sessionStart, Math.round(this.active));
-    const streakNow = streakWeeksOf([...profEntries(wpid), { date: new Date(this.sessionStart).toISOString() }], goal);
-    sum.milestone = ms; this.msNow = ms; this.wpid = wpid; this.streakNow = streakNow;
+    if (this.msNow === undefined || this.wpid !== wpid) this.msNow = newMilestoneFor(wpid, R, this.sessionStart, Math.round(this.active));
+    const ms = this.msNow; sum.milestone = ms; this.wpid = wpid;
+    const streakNow = streakWeeksOf([...profEntries(wpid), { date: new Date(this.sessionStart).toISOString() }], goal); this.streakNow = streakNow;
     const kcalCell = (x, label) => `<div><b>${kcalText(R.kcal[x.profile]) ? `≈ ${R.kcal[x.profile]}` : '—'}</b><span>${label}</span></div>`;
-    // «Hoy trabajaste»: mapa diminuto de la sesión (solo si hay datos); el reproductor es siempre oscuro
-    const mload = muscleLoadFromMoves(Object.entries((R.moveSecs && R.moveSecs[wpid]) || {}).map(([id, secs]) => ({ move: id, secs })), MOVE_BY_ID);
-    const tops = topMuscles(mload, 3);
-    if (tops.length) injectMuscleMapCSS();
-    const mm = tops.length ? `<div class="p-mm rise d3" style="${mmDarkVars}"><div class="p-mm-fig">${muscleMapSVG(mload, { gender: store.profile(wpid).gender, size: 118, titles: false, style: false })}</div><div class="p-mm-tx"><small>Hoy trabajaste</small>${tops.map(t => `<b>${esc(t.name)}</b>`).join('')}</div></div>` : '';
     const kcals = this.duo ? pp.map(x => kcalCell(x, esc(x.name) + ' · kcal')).join('') : kcalCell(pp[0], `kcal${R.approx.length ? ' estimadas' : ''} <button class="p-info-btn" data-a="kcalInfo" aria-label="Cómo se estiman las calorías">${I.info}</button>`);
+    const xpCell = `<div><b id="pXPgain">+${this.xpInfo().gain}</b><span>XP</span></div>`;
+    const busy = !!(this.nov || this.sugg);
     el.innerHTML = `<div class="p-top"><span></span><div class="p-info"><b>${esc(this.plan.name)}</b></div><span></span></div>
-      <div class="p-center done ${this.sugg ? 'has-adj' : ''}"><div class="p-done-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="halo" cx="60" cy="60" r="56"/><circle class="disc" cx="60" cy="60" r="44"/><path class="tick" d="M41 62l14 14 25-29"/></svg></div>
-        <h2 class="rise d1">Listo${who ? ', ' + esc(who) : ''}</h2><p class="sub rise d1">Entrenamiento completado</p>
-        <div class="p-stats rise d2"><div><b>${clock(this.active)}</b><span>Duración</span></div>${kcals}</div>
-        <p class="p-weekline rise d3">${week >= goal ? '¡Meta semanal cumplida!' : `Esta semana: ${week} de ${goal}`}${week >= goal && streakNow >= 2 ? ` · Semana ${streakNow} seguida` : ''}</p>
-        <div id="pEff" class="rise d3">${this.effectHTML()}</div><div id="pAdjBox">${this.adjHTML()}</div><div id="pEffort" class="rise d3">${this.effortHTML()}</div>${mm}<div id="pDoneExtra" class="rise d3">${doneExtras(sum)}</div></div>
-      <div class="p-ctl col rise d3"><div class="p-minibtns"><button class="btn tinted dark small p-photo" id="pPhotoBtn" data-a="pPhoto" hidden>${I.camera}<span>${this.photo ? 'Ver foto' : 'Foto'}</span></button>${set().healthShortcut && set().healthLog ? `<button class="btn tinted dark small p-health" data-a="pHealth">${I.heart}Guardar en Salud</button>` : ''}</div><button class="btn primary big cta" data-a="pSave">Terminar</button></div>`;
-    photosAvailable().then(ok => { const b = $('#pPhotoBtn'); if (b && ok) b.hidden = false; });
-    // el mapa de «Hoy trabajaste» solo se queda si la pantalla de cierre sigue cabiendo sin desplazarse (si no, está en el detalle de la sesión)
-    // si no cabe sin desplazarse: primero se quita el mapa (queda en el detalle de la sesión) y luego se compacta
-    const c = el.querySelector('.p-center.done'), m = c && c.querySelector('.p-mm'), over = () => c.scrollHeight > c.clientHeight + 1;
-    if (c && over() && m) m.remove();
+      <div class="p-center done ${busy ? 'has-adj' : ''}"><div class="p-done-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="halo" cx="60" cy="60" r="56"/><circle class="disc" cx="60" cy="60" r="44"/><path class="tick" d="M41 62l14 14 25-29"/></svg></div>
+        <h2 class="rise d1">Listo${who ? ', ' + esc(who) : ''}</h2><p class="sub rise d1">${week >= goal ? '¡Meta semanal cumplida!' : `Esta semana: ${week} de ${goal}`}${week >= goal && streakNow >= 2 ? ` · Semana ${streakNow} seguida` : ''}</p>
+        <div class="p-stats rise d2"><div><b>${clock(this.active)}</b><span>Duración</span></div>${kcals}${this.duo ? '' : xpCell}</div>
+        <div id="pEffort" class="rise d2">${this.effortHTML()}</div>
+        <div id="pNovBox">${this.novHTML()}</div><div id="pAdjBox">${this.adjHTML()}</div>
+        ${this.duo ? '' : `<div id="pXP" class="rise d3">${this.xpHTML()}</div>`}<div id="pDoneExtra" class="rise d3">${doneExtras(sum)}</div></div>
+      <div class="p-ctl col rise d3"><button class="btn primary big cta" data-a="pToPoster">Continuar${I.chevR}</button></div>`;
+    const c = el.querySelector('.p-center.done'), over = () => c.scrollHeight > c.clientHeight + 1;
     if (c && over()) c.classList.add('tight');
+  },
+  // ── pantalla 2: el póster, con la selfie como gran final
+  async renderPoster() {
+    const el = $('#player'); el.className = 'on t-done t-poster'; this.screen = 'poster';
+    const big = !this.photo
+      ? `<button class="btn primary big cta selfie" data-a="pSelfie">Finaliza con una selfie 📸</button>`
+      : `<div class="pst-btns"><button class="btn primary big" data-a="cardShare">${I.share}Compartir</button><button class="btn tinted dark big" data-a="cardSave">${I.download}Guardar</button></div><button class="btn plain dark small" data-a="pSelfie">${I.camera}Otra foto</button>`;
+    el.innerHTML = `<div class="p-top"><button class="p-x" data-a="pToFeedback" aria-label="Volver">${I.chevL}</button><div class="p-info"><b>Tu póster</b></div><span></span></div>
+      <div class="p-center poster"><div class="pst ${this.photo ? 'has' : ''}"><img id="pstImg" alt="Póster del entrenamiento${this.photo ? ' con tu foto' : ''}">${this.photo ? '' : `<span class="pst-hint">${I.camera}<b>Tu selfie va aquí</b></span>`}</div></div>
+      <div class="p-ctl col">${big}<div class="p-minibtns">${set().healthShortcut && set().healthLog ? `<button class="btn tinted dark small p-health" data-a="pHealth">${this.healthSent ? I.check + 'Enviado al Atajo' : I.heart + 'Guardar en Salud'}</button>` : ''}</div><button class="btn tinted dark finish" data-a="pSave">Terminar</button></div>`;
+    let rec = null; if (this.photo) { try { rec = await getPhoto(this.entryId); } catch (e) { rec = null; } }
+    try {
+      const blob = await composeCard(rec ? rec.full : null, this.cardInfo());
+      if (this.screen !== 'poster') return;
+      if (ui.card && ui.card.url) URL.revokeObjectURL(ui.card.url);
+      const url = URL.createObjectURL(blob); ui.card = { id: this.entryId, blob, url, onGone: () => { this.photo = false; } };
+      const im = $('#pstImg'); if (im) im.src = url;
+    } catch (e) { console.warn(e); }
+  },
+  selfie() {
+    photosAvailable().then(ok => {
+      if (!ok) { toast('Este navegador no puede guardar fotos'); return; }
+      pickPhoto(this.entryId, () => { this.photo = true; sfx.tap(); this.renderPoster(); });
+    });
   },
   // «Guardar en Salud»: el Atajo registra el entrenamiento (inicio, fin, kcal de quien entrenó)
   saveHealth() {
@@ -1818,8 +2052,9 @@ const P = {
     this.healthSent = true; const b = $('.p-health'); if (b) b.innerHTML = `${I.check}Enviado al Atajo`;
   },
   record(partial) {
-    const R = this.result || this.summarize();
-    S().history.push({ id: this.entryId || uid(), date: new Date(this.sessionStart).toISOString(), planId: this.plan.id, planName: this.plan.name, secs: Math.round(this.active), worked: this.worked, total: this.totalWork, sections: [...this.doneSections], blocks: this.doneSections.size, mood: this.mood, note: ($('#pNote') || {}).value || '', partial: !!partial, profiles: R.pids, kcal: R.kcal, ...(R.approx.length ? { kcalApprox: R.approx } : {}), moveSecs: R.moveSecs, effect: this.effectNow(), ...(this.effort ? { effort: this.effort } : {}), ...(R.reps && Object.keys(R.reps).length ? { reps: R.reps } : {}), ...(this.photo ? { photo: true } : {}), ...(!partial && this.analysis && Object.keys(this.analysis.easy).length ? { easy: this.analysis.easy } : {}), ...(this.duo ? { people: people(this.plan).map(x => x.name) } : {}) });
+    const R = this.result || this.summarize(), nov = this.settleNovelty(partial);
+    if (ui.card && ui.card.url) { URL.revokeObjectURL(ui.card.url); ui.card = null; }
+    S().history.push({ ...(nov ? { novelty: nov } : {}), id: this.entryId || uid(), date: new Date(this.sessionStart).toISOString(), planId: this.plan.id, planName: this.plan.name, secs: Math.round(this.active), worked: this.worked, total: this.totalWork, sections: [...this.doneSections], blocks: this.doneSections.size, mood: this.mood, note: ($('#pNote') || {}).value || '', partial: !!partial, profiles: R.pids, kcal: R.kcal, ...(R.approx.length ? { kcalApprox: R.approx } : {}), moveSecs: R.moveSecs, effect: this.effectNow(), ...(this.effort ? { effort: this.effort } : {}), ...(R.reps && Object.keys(R.reps).length ? { reps: R.reps } : {}), ...(this.photo ? { photo: true } : {}), ...(!partial && this.analysis && Object.keys(this.analysis.easy).length ? { easy: this.analysis.easy } : {}), ...(this.duo ? { people: people(this.plan).map(x => x.name) } : {}) });
     commitMilestones(R.pids, this.sessionStart, Math.round(this.active), R);
     store.save();
   },
@@ -1877,7 +2112,9 @@ function startSession(pid, onlySection = null) {
   unlockAudio(); stopAnim();
   if (onlySection == null && S().activePlanId !== p.id) { S().activePlanId = p.id; store.save(); } // Entrenar sugiere el último plan usado
   store.persist().then(v => { ui.persisted = v; });
-  P.start(p, onlySection);
+  // novedad de hoy: la sesión usa una copia del plan con el cambio; el plan guardado no cambia hasta que diga «Mantener»
+  const nov = novelty(p, { fresh: false }), run = nov && (onlySection == null || onlySection === nov.sec) ? applyTo(p, nov) : p;
+  P.start(run, onlySection, run === p ? null : nov);
 }
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.steps) { P.requestWake(); P.update(); } });

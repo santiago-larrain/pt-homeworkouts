@@ -3460,5 +3460,837 @@
       ],
       "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background; a long lavender yoga mat runs along the bottom across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, her HEAD toward the LEFT and her feet toward the RIGHT. Props, identical in every frame: a sturdy light-grey sofa-edge/chair seat (a plain rectangular block, seat top about 40 cm high) drawn at the LEFT of each figure, its edge exactly under her shoulder blades, same size and same place in all four frames; one lilac dumbbell held across her hip crease with both hands, same size in every frame. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Movement, hip thrust on a chair in 4 stages: 1) hips low, buttocks a few cm above the mat, upper back (shoulder blades) resting on the chair edge, knees bent about 70 degrees, feet flat on the mat hip-width apart, torso sloping down from the chair to the hips, dumbbell on the hips; 2) hips rise a quarter of the way, torso and thighs slope slightly downward toward the hips; 3) hips rise three quarters of the way, almost horizontal; 4) top: hips fully lifted so the torso and thighs form one straight HORIZONTAL line from shoulders to knees, shins vertical, knees about 90 degrees, chin tucked, ribs down, glutes squeezed, dumbbell on the hips. What does NOT move: the chair, the shoulders on the chair edge, the head and the feet stay in the same place in every frame; only the hips rise. Both legs visible. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: gluteus maximus on the buttocks; helpers in YELLOW: hamstrings on the back of the thighs and gluteus medius. Same muscles in every frame. Anatomically correct. No arrows, no text."
     }
+  },
+  {
+    "id": "db-rdl",
+    "name": "Peso muerto rumano con mancuernas",
+    "category": "piernas",
+    "group": "gluteos",
+    "equipment": [
+      "mancuernas"
+    ],
+    "focus": [
+      "Isquiotibiales",
+      "Glúteo mayor"
+    ],
+    "support": [
+      "Erectores espinales",
+      "Antebrazos",
+      "Aductores"
+    ],
+    "cue": "Cadera atrás, espalda larga; sube apretando glúteos",
+    "tips": [
+      "Rodillas apenas dobladas y fijas: el movimiento es de cadera, no de rodilla.",
+      "Las mancuernas bajan rozando los muslos hasta media tibia o hasta sentir el estiramiento atrás del muslo.",
+      "Arriba, glúteos apretados sin echar el cuerpo hacia atrás."
+    ],
+    "positions": [
+      {
+        "label": "Abajo",
+        "breath": "in",
+        "verb": "baja con la cadera atrás"
+      },
+      {
+        "label": "Arriba",
+        "breath": "ex",
+        "verb": "sube apretando glúteos"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 10,
+      "max": 12
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 4.5,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, facing right",
+      "ground": "floor-line",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        3,
+        0
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props, identical size, colour and position in every frame unless stated: a pair of small hex dumbbells (pink rubber coating), the same size in every frame. Movement, Romanian deadlift with two dumbbells in 4 stages: 1) standing tall, feet hip-width apart, knees softly bent about 165 degrees, both arms straight down in front of the thighs holding the dumbbells, shoulders back; 2) hips push BACKWARD, torso hinges forward to about 30 degrees with a flat back, knees stay softly bent (same angle), dumbbells slide down along the thighs to just above the knees; 3) torso about 55 degrees forward, flat back, hips far back, dumbbells at the knees; 4) bottom: torso about 75 degrees forward (almost horizontal) with a FLAT straight back and neck in line, hips far back over the heels, knees still softly bent about 160 degrees, arms hanging straight down, dumbbells at mid-shin close to the legs. What does NOT move: the feet, the knee angle; only the hips hinge. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: hamstrings on the back of the thighs and gluteus maximus on the buttocks; helpers in YELLOW: erector spinae along the lower back. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    },
+    "alias": "Peso muerto rumano"
+  },
+  {
+    "id": "lunge-curl",
+    "name": "Zancada atrás con curl de bíceps",
+    "category": "piernas",
+    "group": "piernas",
+    "equipment": [
+      "mancuernas"
+    ],
+    "focus": [
+      "Cuádriceps",
+      "Glúteo mayor",
+      "Bíceps"
+    ],
+    "support": [
+      "Isquiotibiales",
+      "Braquial",
+      "Transverso abdominal",
+      "Glúteo medio"
+    ],
+    "cue": "Baja en la zancada y sube con el curl",
+    "tips": [
+      "Paso largo hacia atrás; la rodilla de adelante queda sobre el tobillo.",
+      "Al volver arriba, flexiona los codos: curl con las palmas hacia arriba.",
+      "Codos pegados al cuerpo y tronco erguido todo el tiempo."
+    ],
+    "positions": [
+      {
+        "label": "Abajo",
+        "breath": "in",
+        "verb": "da el paso atrás"
+      },
+      {
+        "label": "Arriba con curl",
+        "breath": "ex",
+        "verb": "sube y haz el curl"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 8,
+      "max": 10,
+      "perSide": true
+    },
+    "sided": true,
+    "mirror": true,
+    "met": 5.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, facing right",
+      "ground": "floor-line",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        2,
+        0
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props, identical size, colour and position in every frame unless stated: a pair of small hex dumbbells (pink rubber coating), the same size in every frame. Movement, reverse lunge combined with a biceps curl in 4 stages: 1) standing tall, feet hip-width apart, elbows bent about 40 degrees FULLY CURLED UP: forearms vertical, dumbbells at shoulder height in front of the shoulders, palms facing the shoulders, upper arms vertical at the sides; 2) the FAR leg steps back on its toes, both knees bending to about 140 degrees, arms lowering: elbows open to about 120 degrees, dumbbells at waist height; 3) bottom of the reverse lunge: NEAR front knee 90 degrees above the ankle with the foot flat, FAR back knee 90 degrees hovering just above the floor on its toes, torso upright, arms fully straight down at the sides holding the dumbbells, palms forward; 4) rising halfway back up (knees about 135 degrees), the elbows bending again (about 100 degrees), dumbbells rising in front of the hips, palms up. Upper arms stay pinned to the sides in every frame. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: quadriceps on the front of the thighs, gluteus maximus on the buttocks and biceps on the front of the upper arms; helpers in YELLOW: hamstrings. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
+  },
+  {
+    "id": "bridge-press",
+    "name": "Puente de glúteos con press de pecho",
+    "category": "piernas",
+    "group": "gluteos",
+    "equipment": [
+      "mancuernas",
+      "mat"
+    ],
+    "focus": [
+      "Glúteo mayor",
+      "Pectoral mayor",
+      "Tríceps"
+    ],
+    "support": [
+      "Isquiotibiales",
+      "Deltoides anterior",
+      "Transverso abdominal"
+    ],
+    "cue": "Cadera arriba y empuja las mancuernas al techo",
+    "tips": [
+      "Sostén el puente arriba todo el tiempo: glúteos apretados mientras los brazos trabajan.",
+      "Codos a unos 45° del cuerpo; bajan hasta rozar el mat.",
+      "Si cansa la zona lumbar, baja un poco la cadera y aprieta el abdomen."
+    ],
+    "positions": [
+      {
+        "label": "Codos abajo",
+        "breath": "in",
+        "verb": "baja los codos"
+      },
+      {
+        "label": "Brazos arriba",
+        "breath": "ex",
+        "verb": "empuja arriba"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 12,
+      "max": 15
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 4.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, her HEAD toward the LEFT and her feet toward the RIGHT, lying on her back on the mat",
+      "ground": "mat",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        0,
+        3
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background; a long lavender yoga mat runs along the bottom across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, her HEAD toward the LEFT and her feet toward the RIGHT, lying on her back on the mat. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props, identical size, colour and position in every frame unless stated: a pair of small hex dumbbells (pink rubber coating), the same size in every frame. Movement, glute bridge hold combined with a dumbbell floor press in 4 stages (the HIPS STAY UP in every frame): 1) lying on her back, glute bridge: knees bent about 90 degrees with feet flat on the mat, hips lifted so shoulders-hips-knees form a straight diagonal line; upper arms resting on the mat at about 45 degrees from the body, elbows bent 90 degrees, forearms vertical, dumbbells above the chest; 2) the arms press up halfway (elbows about 130 degrees), hips still lifted; 3) arms almost straight; 4) top: both arms fully straight pointing to the ceiling, dumbbells above the chest, hips still lifted in the bridge, chin slightly tucked. What does NOT move: the head, shoulders, feet and the lifted hips; only the arms press up. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: gluteus maximus on the buttocks, pectoralis major on the chest and triceps on the back of the upper arms; helpers in YELLOW: hamstrings and anterior deltoid. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
+  },
+  {
+    "id": "rdl-row",
+    "name": "Peso muerto rumano con remo",
+    "category": "espalda",
+    "group": "espalda",
+    "equipment": [
+      "mancuernas"
+    ],
+    "focus": [
+      "Isquiotibiales",
+      "Glúteo mayor",
+      "Dorsal ancho",
+      "Romboides"
+    ],
+    "support": [
+      "Erectores espinales",
+      "Bíceps",
+      "Deltoides posterior",
+      "Trapecio medio"
+    ],
+    "cue": "Baja en bisagra, rema y sube apretando glúteos",
+    "tips": [
+      "Abajo, con la espalda plana, lleva los codos hacia atrás: remo pegado al cuerpo.",
+      "Baja las mancuernas y vuelve arriba empujando la cadera adelante.",
+      "Cuello largo, mirada al suelo un poco adelante."
+    ],
+    "positions": [
+      {
+        "label": "Abajo, remo",
+        "breath": "ex",
+        "verb": "rema en la bisagra"
+      },
+      {
+        "label": "Arriba",
+        "breath": "ex",
+        "verb": "sube apretando glúteos"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 10,
+      "max": 12
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 5.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, facing right",
+      "ground": "floor-line",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        2,
+        0
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props, identical size, colour and position in every frame unless stated: a pair of small hex dumbbells (pink rubber coating), the same size in every frame. Movement, Romanian deadlift into a bent-over row in 4 stages: 1) standing tall, feet hip-width apart, knees softly bent, arms straight down holding the dumbbells in front of the thighs; 2) hinge: hips pushed back, torso about 60 degrees forward with a flat back, knees softly bent, arms hanging straight down, dumbbells at the knees; 3) row at the bottom: torso stays at about 60 degrees, elbows pulled back and up close to the ribs (elbows bent about 90 degrees, past the back line), dumbbells beside the lower ribs, shoulder blades squeezed; 4) arms straight down again in the hinge (same as frame 2 but torso rising to about 40 degrees, beginning to stand). Feet never move. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: hamstrings, gluteus maximus, latissimus dorsi along the side of the back and rhomboids between the shoulder blades; helpers in YELLOW: erector spinae and biceps. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
+  },
+  {
+    "id": "band-squat-row",
+    "name": "Sentadilla con remo con banda",
+    "category": "espalda",
+    "group": "espalda",
+    "equipment": [
+      "banda",
+      "puerta"
+    ],
+    "focus": [
+      "Cuádriceps",
+      "Glúteo mayor",
+      "Dorsal ancho",
+      "Romboides"
+    ],
+    "support": [
+      "Bíceps",
+      "Deltoides posterior",
+      "Trapecio medio",
+      "Isquiotibiales"
+    ],
+    "cue": "Baja con brazos estirados; al subir, rema",
+    "tips": [
+      "Párate frente a la puerta con la banda tensa y los brazos estirados.",
+      "Baja en sentadilla; al subir, tira de la banda llevando los codos atrás.",
+      "Pecho abierto y escápulas juntas al final del remo."
+    ],
+    "positions": [
+      {
+        "label": "Sentadilla",
+        "breath": "in",
+        "verb": "baja con los brazos estirados"
+      },
+      {
+        "label": "Arriba, remo",
+        "breath": "ex",
+        "verb": "sube y rema"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 12,
+      "max": 15
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 5.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, facing right",
+      "ground": "floor-line",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        1,
+        3
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props, identical in every frame: a plain closed white door (just its edge, a tall thin vertical rectangle) at the RIGHT of each figure, about 1.5 m in front of her, same size and same place in all four frames; a long light-pink resistance band anchored to the door at chest height, both ends held in her hands. Movement, squat to row with a resistance band in 4 stages: 1) standing tall facing the door, feet shoulder-width apart, both arms straight forward at chest height holding the band ends, band lightly taut; 2) squat bottom: hips back and down, thighs about parallel to the floor, knees over the toes, torso leaning slightly forward with a flat back, arms still straight forward toward the anchor; 3) rising halfway (knees about 130 degrees), arms still straight; 4) standing tall and rowing: elbows pulled back past the ribs (elbows bent about 90 degrees), hands beside the lower ribs, band stretched taut, chest open, shoulder blades squeezed. The door never moves. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: quadriceps, gluteus maximus, latissimus dorsi on the side of the back and rhomboids; helpers in YELLOW: biceps and rear deltoid. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    },
+    "setup": "Ancla la banda en una puerta cerrada a la altura del pecho, por el lado de las bisagras (o con tope). Tira para comprobar que no se suelta."
+  },
+  {
+    "id": "step-up",
+    "name": "Subida a la silla con mancuernas",
+    "category": "piernas",
+    "group": "gluteos",
+    "equipment": [
+      "silla",
+      "mancuernas"
+    ],
+    "focus": [
+      "Glúteo mayor",
+      "Cuádriceps"
+    ],
+    "support": [
+      "Isquiotibiales",
+      "Glúteo medio",
+      "Gemelos",
+      "Transverso abdominal"
+    ],
+    "cue": "Empuja con el talón de arriba; no te impulses con la de abajo",
+    "tips": [
+      "Pie completo sobre la silla; sube empujando con ese talón.",
+      "Baja lento, controlando: 2–3 segundos.",
+      "Tronco un poco inclinado adelante para cargar el glúteo."
+    ],
+    "positions": [
+      {
+        "label": "Abajo",
+        "breath": "in",
+        "verb": "baja controlando"
+      },
+      {
+        "label": "Arriba",
+        "breath": "ex",
+        "verb": "sube empujando con el talón"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 8,
+      "max": 10,
+      "perSide": true
+    },
+    "sided": true,
+    "mirror": true,
+    "met": 6.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, facing right",
+      "ground": "floor-line",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        0,
+        3
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props, identical in every frame: a sturdy low wooden box-step / chair seat about 40 cm high (plain light-grey block) right in front of her, same size and same place in all four frames; a pair of small hex dumbbells (pink rubber coating) held at her sides, same size. Movement, step-up onto a box in 4 stages: 1) standing on the floor behind the box, the NEAR foot planted flat on top of the box (near knee bent about 90 degrees), far foot on the floor, torso slightly forward, arms straight at her sides holding dumbbells; 2) driving up through the near heel: near knee about 130 degrees, the far foot lifting off the floor; 3) near leg almost straight on the box, far leg rising; 4) top: standing fully upright on the box on the near leg, the far foot next to it on the box, hips extended, arms at her sides. The box never moves. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: gluteus maximus and quadriceps of the near (working) leg; helpers in YELLOW: hamstrings and calves. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    },
+    "setup": "Silla firme contra la pared (o un escalón); que no resbale. Sin mancuernas al principio si cuesta el equilibrio."
+  },
+  {
+    "id": "db-swing",
+    "name": "Swing con mancuerna",
+    "category": "cardio",
+    "group": "cardio",
+    "equipment": [
+      "mancuernas"
+    ],
+    "focus": [
+      "Glúteo mayor",
+      "Isquiotibiales"
+    ],
+    "support": [
+      "Erectores espinales",
+      "Deltoides anterior",
+      "Transverso abdominal",
+      "Antebrazos"
+    ],
+    "cue": "La cadera lanza la mancuerna; los brazos solo la guían",
+    "tips": [
+      "Bisagra de cadera, no sentadilla: la cadera va atrás y las rodillas apenas se doblan.",
+      "Explota con los glúteos: la mancuerna sube hasta la altura del pecho por inercia.",
+      "Arriba, cuerpo recto y abdomen firme; no eches los hombros atrás."
+    ],
+    "positions": [
+      {
+        "label": "Atrás",
+        "breath": "in",
+        "verb": "lleva la cadera atrás"
+      },
+      {
+        "label": "Arriba",
+        "breath": "ex",
+        "verb": "explota con la cadera"
+      }
+    ],
+    "dose": {
+      "type": "time",
+      "secs": 30
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 7.0,
+    "level": 2,
+    "strip": {
+      "frames": 5,
+      "view": "RIGHT SIDE PROFILE, facing right",
+      "ground": "floor-line",
+      "anchor": "feet",
+      "loop": true,
+      "pos": [
+        0,
+        2
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FIVE frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props: ONE small hex dumbbell (pink rubber coating), the same size in every frame. Movement, dumbbell swing in 5 stages (both hands hold ONE dumbbell vertically by its top head): 1) hike: feet slightly wider than shoulders, hips pushed far back, torso hinged about 50 degrees forward with a flat back, knees about 140 degrees, straight arms swinging the dumbbell back between the thighs; 2) hips drive forward, torso rising to about 25 degrees, the dumbbell low in front of the knees; 3) top: standing tall, hips fully extended, glutes squeezed, straight arms floating forward to chest height, dumbbell at chest height; 4) the dumbbell falling, arms at about 45 degrees down, torso upright; 5) hips going back again, torso about 30 degrees, dumbbell passing near the hips. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: gluteus maximus and hamstrings; helpers in YELLOW: erector spinae and anterior deltoid. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    },
+    "setup": "Una mancuerna sostenida por un extremo con ambas manos."
+  },
+  {
+    "id": "burpee",
+    "name": "Burpee",
+    "category": "cardio",
+    "group": "cardio",
+    "equipment": [
+      "ninguno"
+    ],
+    "focus": [
+      "Cuádriceps",
+      "Glúteo mayor",
+      "Pectoral mayor"
+    ],
+    "support": [
+      "Deltoides anterior",
+      "Tríceps",
+      "Recto abdominal",
+      "Gemelos"
+    ],
+    "cue": "Manos al suelo, pies atrás, vuelve y salta",
+    "tips": [
+      "Sin salto ni flexión: da los pasos atrás y adelante (más suave).",
+      "En la plancha, cuerpo recto: no hundas la cadera.",
+      "Aterriza suave, con las rodillas dobladas."
+    ],
+    "positions": [
+      {
+        "label": "Plancha",
+        "breath": "in",
+        "verb": "manos al suelo y pies atrás"
+      },
+      {
+        "label": "Salto",
+        "breath": "ex",
+        "verb": "vuelve y salta"
+      }
+    ],
+    "dose": {
+      "type": "time",
+      "secs": 30
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 8.0,
+    "level": 3,
+    "strip": {
+      "frames": 5,
+      "view": "RIGHT SIDE PROFILE, facing right",
+      "ground": "floor-line",
+      "anchor": "center",
+      "loop": true,
+      "pos": [
+        2,
+        4
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FIVE frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Movement, burpee in 5 stages: 1) standing tall, arms at the sides; 2) deep squat with both palms flat on the floor just in front of the feet, knees bent, back flat; 3) high plank: both legs extended straight back, body one straight line from head to heels, hands under the shoulders, arms straight; 4) feet jumped back in: deep squat with the palms still on the floor; 5) jump: both feet a few centimetres off the floor, body fully extended, both arms reaching straight overhead. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: quadriceps, gluteus maximus and pectoralis major; helpers in YELLOW: triceps, anterior deltoid and calves. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
+  },
+  {
+    "id": "band-walk-curl",
+    "name": "Paso lateral con mini banda y curl",
+    "category": "piernas",
+    "group": "gluteos",
+    "equipment": [
+      "mini-banda",
+      "mancuernas"
+    ],
+    "focus": [
+      "Glúteo medio",
+      "Bíceps"
+    ],
+    "support": [
+      "Glúteo mayor",
+      "Tensor de la fascia lata",
+      "Cuádriceps",
+      "Braquial"
+    ],
+    "cue": "Paso lateral con la banda tensa y curl en cada paso",
+    "tips": [
+      "Media sentadilla todo el tiempo: rodillas hacia afuera contra la banda.",
+      "Un paso al lado y curl; el otro pie se acerca sin juntar los pies.",
+      "Codos pegados al cuerpo; sube y baja las mancuernas sin balanceo."
+    ],
+    "positions": [
+      {
+        "label": "Brazos abajo",
+        "breath": "in",
+        "verb": "paso al lado"
+      },
+      {
+        "label": "Curl",
+        "breath": "ex",
+        "verb": "curl arriba"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 10,
+      "max": 12,
+      "perSide": true,
+      "unit": "pasos"
+    },
+    "sided": true,
+    "mirror": false,
+    "met": 4.5,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "FRONT view, facing the camera",
+      "ground": "floor-line",
+      "anchor": "center",
+      "loop": false,
+      "pos": [
+        0,
+        2
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: FRONT view, facing the camera. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props, identical size and colour in every frame: a light-pink mini resistance band looped just above both knees; a pair of small hex dumbbells (pink rubber coating). Movement, lateral band walk with a biceps curl in 4 stages, in a quarter-squat the whole time (knees bent about 140 degrees, hips back): 1) feet hip-width, band lightly taut, arms straight down at the sides holding the dumbbells, palms forward; 2) she steps sideways to HER LEFT (our right): feet wide apart, band stretched taut, knees pushed outward, elbows bending to 90 degrees; 3) feet wide, full curl: elbows bent, dumbbells at shoulder height, palms facing the shoulders, upper arms pinned at the sides; 4) the trailing foot follows back to hip-width (feet not touching), arms lowering halfway. The torso stays upright, knees stay pushed out against the band. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: gluteus medius on the outer upper hips and biceps on the upper arms; helpers in YELLOW: quadriceps and tensor fasciae latae. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    },
+    "setup": "Mini banda justo sobre las rodillas; mancuernas a los costados."
+  },
+  {
+    "id": "lunge-twist",
+    "name": "Zancada con giro y mancuerna",
+    "category": "core",
+    "group": "core",
+    "equipment": [
+      "mancuernas"
+    ],
+    "focus": [
+      "Oblicuos",
+      "Cuádriceps",
+      "Glúteo mayor"
+    ],
+    "support": [
+      "Transverso abdominal",
+      "Recto abdominal",
+      "Deltoides anterior",
+      "Isquiotibiales"
+    ],
+    "cue": "Baja en la zancada y gira el tronco hacia la pierna de adelante",
+    "tips": [
+      "La cadera mira al frente; giran el pecho y los brazos.",
+      "Mancuerna con ambas manos y brazos casi estirados frente al pecho.",
+      "Vuelve al centro antes de subir; alterna las piernas."
+    ],
+    "positions": [
+      {
+        "label": "Centro",
+        "breath": "in",
+        "verb": "baja en la zancada"
+      },
+      {
+        "label": "Giro",
+        "breath": "ex",
+        "verb": "gira hacia la pierna de adelante"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 8,
+      "max": 10,
+      "alternating": true
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 5.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "THREE-QUARTER FRONT view, facing the camera and slightly to our right",
+      "ground": "floor-line",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        1,
+        3
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: THREE-QUARTER FRONT view, facing the camera and slightly to our right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props: ONE small hex dumbbell (pink rubber coating), the same size in every frame. Movement, forward lunge with a torso rotation in 4 stages (ONE dumbbell held horizontally with BOTH hands, arms almost straight in front of the chest): 1) standing tall, feet hip-width; 2) forward lunge: her RIGHT leg forward, both knees bent 90 degrees, back knee hovering above the floor, torso upright, dumbbell straight in front of the chest; 3) in the same lunge, chest and arms rotated about 30 degrees to HER RIGHT (toward the front leg), hips still facing forward; 4) in the same lunge, chest and arms rotated about 60 degrees to her right, dumbbell beside the outside of the front knee's line. The legs do not move between frames 2-4; only the torso twists. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: obliques on the sides of the waist, quadriceps and gluteus maximus; helpers in YELLOW: rectus abdominis and anterior deltoid. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
+  },
+  {
+    "id": "plank-shoulder-tap",
+    "name": "Plancha con toques de hombro",
+    "category": "core",
+    "group": "core",
+    "equipment": [
+      "mat"
+    ],
+    "focus": [
+      "Transverso abdominal",
+      "Oblicuos",
+      "Serrato anterior"
+    ],
+    "support": [
+      "Recto abdominal",
+      "Deltoides anterior",
+      "Glúteo mayor",
+      "Tríceps"
+    ],
+    "cue": "Cadera quieta mientras una mano toca el hombro contrario",
+    "tips": [
+      "Separa los pies para que la cadera no se balancee.",
+      "Toca el hombro contrario y vuelve la mano al suelo sin girar la pelvis.",
+      "Más fácil: con las rodillas apoyadas."
+    ],
+    "positions": [
+      {
+        "label": "Plancha",
+        "breath": "in",
+        "verb": "manos en el suelo"
+      },
+      {
+        "label": "Toque",
+        "breath": "ex",
+        "verb": "toca el hombro contrario"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 10,
+      "max": 14,
+      "alternating": true
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 4.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, facing right (head toward the RIGHT)",
+      "ground": "mat",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        0,
+        2
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background; a long lavender yoga mat runs along the bottom across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right (head toward the RIGHT). (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Movement, high plank with alternating shoulder taps in 4 stages: 1) high plank: both hands flat under the shoulders with straight arms, feet about hip-width apart, body one straight line from head to heels, hips level; 2) the NEAR hand lifts off the mat a little, body still level; 3) the NEAR hand touches the FAR shoulder, the far arm straight supporting, hips stay level and do not rotate; 4) the near hand back on the mat under the shoulder (same as frame 1). Feet and hips never move. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: transverse and oblique abdominals on the waist and serratus anterior on the side of the ribs; helpers in YELLOW: anterior deltoid and gluteus maximus. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    },
+    "setup": "Plancha alta: manos bajo los hombros; pies separados para más equilibrio (o rodillas en el suelo)."
+  },
+  {
+    "id": "jumping-jack",
+    "name": "Jumping jacks",
+    "category": "cardio",
+    "group": "cardio",
+    "equipment": [
+      "ninguno"
+    ],
+    "focus": [
+      "Gemelos",
+      "Deltoides lateral"
+    ],
+    "support": [
+      "Glúteo medio",
+      "Aductores",
+      "Cuádriceps",
+      "Transverso abdominal"
+    ],
+    "cue": "Salta abriendo piernas y brazos; aterriza suave",
+    "tips": [
+      "Aterriza en la punta de los pies con las rodillas suaves.",
+      "Sin saltar: abre una pierna al lado mientras subes los brazos (más suave).",
+      "Ritmo constante; respira sin aguantar el aire."
+    ],
+    "positions": [
+      {
+        "label": "Cerrado",
+        "breath": "in",
+        "verb": "cierra"
+      },
+      {
+        "label": "Abierto",
+        "breath": "ex",
+        "verb": "salta y abre"
+      }
+    ],
+    "dose": {
+      "type": "time",
+      "secs": 30
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 7.7,
+    "level": 1,
+    "strip": {
+      "frames": 4,
+      "view": "FRONT view, facing the camera",
+      "ground": "floor-line",
+      "anchor": "center",
+      "loop": true,
+      "pos": [
+        0,
+        2
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: FRONT view, facing the camera. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Movement, jumping jack in 4 stages: 1) standing, feet together, arms straight down at the sides; 2) mid-jump: both feet a few centimetres off the floor and opening, arms rising out to the sides at shoulder height; 3) landed: feet wide apart (wider than shoulders), knees soft, both straight arms overhead with hands almost touching; 4) mid-jump closing: feet off the floor coming together, arms coming down at shoulder height. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: calves on the lower legs and lateral deltoids on the shoulders; helpers in YELLOW: gluteus medius and quadriceps. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
+  },
+  {
+    "id": "squat-jump",
+    "name": "Sentadilla con salto",
+    "category": "cardio",
+    "group": "cardio",
+    "equipment": [
+      "ninguno"
+    ],
+    "focus": [
+      "Cuádriceps",
+      "Glúteo mayor"
+    ],
+    "support": [
+      "Gemelos",
+      "Isquiotibiales",
+      "Transverso abdominal"
+    ],
+    "cue": "Baja en sentadilla y salta; aterriza suave volviendo a bajar",
+    "tips": [
+      "Aterriza en la punta de los pies y amortigua bajando a la sentadilla.",
+      "Rodillas en línea con los pies, sin que se junten.",
+      "Sin salto: sentadilla rápida subiendo a la punta de los pies."
+    ],
+    "positions": [
+      {
+        "label": "Sentadilla",
+        "breath": "in",
+        "verb": "baja"
+      },
+      {
+        "label": "Salto",
+        "breath": "ex",
+        "verb": "salta"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 10,
+      "max": 12
+    },
+    "sided": false,
+    "mirror": false,
+    "met": 8.0,
+    "level": 3,
+    "strip": {
+      "frames": 4,
+      "view": "RIGHT SIDE PROFILE, facing right",
+      "ground": "floor-line",
+      "anchor": "center",
+      "loop": true,
+      "pos": [
+        0,
+        2
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: RIGHT SIDE PROFILE, facing right. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Movement, squat jump in 4 stages: 1) squat bottom: feet shoulder-width, thighs parallel to the floor, hips back, torso leaning slightly forward with a flat back, both arms swung back behind the hips; 2) exploding up: knees about 150 degrees, heels rising, arms swinging forward; 3) airborne: both feet about 15 cm off the floor with toes pointed, body fully extended, arms reaching up in front; 4) landing softly on the balls of the feet, knees bending to about 130 degrees, arms coming down in front. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: quadriceps and gluteus maximus; helpers in YELLOW: calves and hamstrings. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
+  },
+  {
+    "id": "woodchop",
+    "name": "Leñador con mancuerna",
+    "category": "core",
+    "group": "core",
+    "equipment": [
+      "mancuernas"
+    ],
+    "focus": [
+      "Oblicuos",
+      "Glúteo mayor",
+      "Cuádriceps"
+    ],
+    "support": [
+      "Deltoides anterior",
+      "Transverso abdominal",
+      "Erectores espinales"
+    ],
+    "cue": "De la rodilla al hombro contrario en diagonal, girando sobre los pies",
+    "tips": [
+      "El giro nace en la cadera y el tronco; los brazos casi estirados.",
+      "Pivota el pie de atrás para proteger la rodilla.",
+      "Controla la bajada; no sueltes la mancuerna con impulso."
+    ],
+    "positions": [
+      {
+        "label": "Abajo",
+        "breath": "in",
+        "verb": "baja a la rodilla"
+      },
+      {
+        "label": "Arriba",
+        "breath": "ex",
+        "verb": "sube en diagonal"
+      }
+    ],
+    "dose": {
+      "type": "reps",
+      "min": 10,
+      "max": 12,
+      "perSide": true
+    },
+    "sided": true,
+    "mirror": true,
+    "met": 5.0,
+    "level": 2,
+    "strip": {
+      "frames": 4,
+      "view": "FRONT view, facing the camera",
+      "ground": "floor-line",
+      "anchor": "feet",
+      "loop": false,
+      "pos": [
+        0,
+        3
+      ],
+      "prompt_f": "Animation keyframe strip for a fitness app. The SAME woman as the attached character sheet (identical face, dark ponytail with side braid, warm tan skin, pink leaf-pattern sports bra and high-waisted leggings, barefoot), in the exact cartoon style of the references (brown outlines, soft flat shading). Pure white background with one thin light-grey floor line across the whole width. FOUR frames in one horizontal row, left to right, evenly spaced with wide empty space between the figures (no divider lines, no borders), identical camera, identical scale and identical floor height in every frame, so the frames play as a smooth animation. View: FRONT view, facing the camera. (\"near\" = the limb closer to the camera, \"far\" = the limb farther from the camera.) Props: ONE small hex dumbbell (pink rubber coating), the same size in every frame. Movement, diagonal dumbbell woodchop (low to high) in 4 stages, ONE dumbbell held with both hands, arms almost straight: 1) squatting with the torso rotated to HER RIGHT, dumbbell beside the outside of her right knee, knees bent about 110 degrees; 2) rising: knees about 140 degrees, dumbbell in front of her right hip, torso rotating toward the centre; 3) standing, dumbbell crossing in front of the chest toward her left; 4) top: standing tall, torso rotated to HER LEFT, both arms extended diagonally up so the dumbbell is above her left shoulder, the right foot pivoted on its toes. The diagonal goes from low right to high left. Focus muscles drawn over the clothes with anatomical shape and fibre lines in ORANGE: obliques on the sides of the waist, gluteus maximus and quadriceps; helpers in YELLOW: anterior deltoids and transverse abdominal. Same muscles in every frame. Anatomically correct. No arrows, no text."
+    }
   }
 ]
