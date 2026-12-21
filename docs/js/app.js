@@ -17,8 +17,8 @@ import { sessionEffect, entryEffect, weekEffect, effectLabel, effortFactor, EFFO
 import { available as photosAvailable, putPhoto, getPhoto, deletePhoto, prune as prunePhotos } from './photos.js';
 import { composeCard } from './card.js';
 import { propose, stillValid, applyTo } from './rotation.js';
-import { CHALLENGES, RECIPE_NAMES } from '../data/food.js';
-import { foodOf, current, daysOf, tickedToday, justDone, position, foodText, tick as foodTickFn, undo as foodUndoFn, skip as foodSkipFn, restart as foodRestartFn, pathOf, foodXP, foodEvents, foodStats, benefitsOf, XP_TICK, XP_DONE, XP_RECIPE } from './food.js';
+import { CHALLENGES, CHALLENGE_BY_ID, RECIPE_NAMES } from '../data/food.js';
+import { foodOf, current, daysOf, tickedToday, doneOf, justDone, position, foodText, tick as foodTickFn, undo as foodUndoFn, skip as foodSkipFn, restart as foodRestartFn, pathOf, foodXP, foodEvents, foodStats, benefitsOf, XP_TICK, XP_DONE, XP_RECIPE } from './food.js';
 import { loadPack, savePack, deletePack, packNow, packSummary } from './recipes.js';
 import { xpLedger, levelOf, LEVELS, XP_RULES, challengeFor, challengeProgress, gearState, gearNow } from './levels.js';
 
@@ -28,7 +28,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.29';
+const APP_VERSION = '1.30';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -49,7 +49,7 @@ const TABS = [
   { id: 'settings', name: 'Ajustes', icon: I.gear, root: 'settings' },
 ];
 const nav = { tab: 'train', stacks: Object.fromEntries(TABS.map(t => [t.id, [{ v: t.root }]])) };
-const ui = { histTab: 'act', histPid: null, bodyDraft: null, q: '', f: { g: [], e: [], l: [], m: [] }, editing: {}, cal: null, moveShow: {}, healthPid: null, mmPerson: {}, mmRange: 'week', mmCtx: {}, dismissedInstall: sessionStorage.getItem('ptw.noinstall') === '1', persisted: null, eqOpen: {}, eq: null };
+const ui = { histTab: 'act', histPid: null, bodyDraft: null, q: '', f: { g: [], e: [], l: [], m: [] }, editing: {}, cal: null, moveShow: {}, healthPid: null, mmPerson: {}, mmRange: 'week', mmCtx: {}, rq: '', movesMode: (() => { try { return localStorage.getItem('ptw.movesMode') === 'recipes' ? 'recipes' : 'moves'; } catch (e) { return 'moves'; } })(), dismissedInstall: sessionStorage.getItem('ptw.noinstall') === '1', persisted: null, eqOpen: {}, eq: null };
 let anim = null;
 
 const top = () => nav.stacks[nav.tab][nav.stacks[nav.tab].length - 1];
@@ -76,7 +76,8 @@ function render(mode) {
   el.scrollTop = prevScroll;
   el.addEventListener('scroll', () => el.classList.toggle('scrolled', el.scrollTop > (view.large ? 44 : 4)), { passive: true });
   el.classList.toggle('scrolled', el.scrollTop > (view.large ? 44 : 4));
-  $('#tabbar').innerHTML = TABS.map(tb => `<button class="tab ${tb.id === nav.tab ? 'on' : ''}" data-a="tab" data-id="${tb.id}" aria-label="${tb.name}">${tb.icon}<span>${tb.name}</span></button>`).join('');
+  const tabOf = tb => (tb.id === 'moves' && ui.movesMode === 'recipes' ? { ...tb, name: 'Recetas', icon: I.jar } : tb);
+  $('#tabbar').innerHTML = TABS.map(tabOf).map(tb => `<button class="tab ${tb.id === nav.tab ? 'on' : ''}" data-a="tab" data-id="${tb.id}" aria-label="${tb.name}">${tb.icon}<span>${tb.name}</span></button>`).join('');
   if (view.after) view.after(el);
 }
 
@@ -373,23 +374,34 @@ function foodBodyHTML(ben, sel) {
 }
 
 const recipeName = id => { const p = packNow(), r = p && p.recipes.find(x => x.id === id); return r ? r.name : (RECIPE_NAMES[id] || id); };
-function foodSheetHTML(pid) {
-  const pr = store.profile(pid), f = foodOf(pr), c = current(f), now = today(), jd = justDone(f, now), hasPack = !!set().recipePack;
-  const head = `<div class="sheet-head"><span></span><h2>Alimentación</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div>`;
+// viewId: ver el detalle de otro desafío del camino (futuro o cumplido); se puede marcar «Hecho» sin cambiar el orden
+function foodSheetHTML(pid, viewId = null) {
+  const pr = store.profile(pid), f = foodOf(pr), cur = current(f), now = today(), jd = justDone(f, now), hasPack = !!set().recipePack;
+  const other = viewId && CHALLENGE_BY_ID[viewId] && (!cur || viewId !== cur.id), c = other ? CHALLENGE_BY_ID[viewId] : cur;
+  const head = other ? fsHead('Desafío', true) : `<div class="sheet-head"><span></span><h2>Alimentación</h2><button class="navbtn strong" data-a="closeSheet">Listo</button></div>`;
   const doneBan = jd ? `<div class="fd-ban">${I.check}<span>Cumpliste «${esc(jd.title)}» · +${jd.t === 'recipe' ? XP_RECIPE : XP_DONE} XP</span><button class="fd-undo" data-a="foodUndo" data-id="${pr.id}">Deshacer</button></div>` : '';
   const recRow = row({ icon: `<span class="ri-ms">${I.jar}</span>`, title: 'Recetario', sub: hasPack ? `${set().recipePack.n} recetas en este teléfono` : 'Importa tus recetas para verlas aquí', chev: true, a: 'fsGo', data: 'data-v="lib"' });
   if (!c) return `${head}<div class="sheet-body fd-sheet">${doneBan}<div class="fd-hero"><span class="fd-em xl" aria-hidden="true">🏆</span><h3>¡Completaste todos los desafíos!</h3><p class="fd-why">${f.done.length} desafíos cumplidos. Puedes empezar otra vuelta: el XP y los logros se quedan.</p></div>
     <button class="btn primary big" data-a="foodRestart" data-id="${pr.id}">${I.loop}Empezar otra vuelta</button>${group([recRow])}</div>`;
-  const n = daysOf(f, c.id).length, on = tickedToday(f, now), ben = benefitsOf(c), xp = c.t === 'recipe' ? XP_RECIPE : XP_DONE;
+  const n = daysOf(f, c.id).length, on = tickedToday(f, now, c.id), ben = benefitsOf(c), xp = c.t === 'recipe' ? XP_RECIPE : XP_DONE;
+  const dn = doneOf(f, c.id), qi = f.queue.indexOf(c.id), chA = other ? ` data-ch="${c.id}"` : '';
+  const kicker = !other ? `Desafío ${position(f)} de ${CHALLENGES.length}` : dn ? `Cumplido · ${dShort(dn.date)}` : qi > 0 ? `En la fila · faltan ${qi} para llegar` : 'Más adelante';
   const recBtns = [
     ...(c.recipe ? [row({ icon: `<span class="ri-ms">${I.jar}</span>`, title: `Ver receta: ${esc(recipeName(c.recipe))}`, sub: hasPack ? '' : 'Importa tu recetario en Ajustes → Alimentación', chev: hasPack, a: hasPack ? 'fsGo' : 'fsGo', data: hasPack ? `data-v="rec" data-id="${c.recipe}"` : 'data-v="lib"' })] : []),
     ...(c.pair ? [row({ icon: `<span class="ri-ms">${I.jar}</span>`, title: `Su aderezo: ${esc(recipeName(c.pair))}`, chev: hasPack, a: 'fsGo', data: hasPack ? `data-v="rec" data-id="${c.pair}"` : 'data-v="lib"' })] : []),
     ...(c.guide ? [row({ icon: `<span class="ri-ms">${I.info}</span>`, title: 'Guía: Antes de empezar', chev: true, a: 'fsGo', data: hasPack ? `data-v="guide" data-book="${c.guide}" data-i="0"` : 'data-v="lib"' })] : []),
   ];
   const path = pathOf(f), ci = Math.max(0, path.findIndex(x => x.cur)), shown = ui.foodPathAll ? path : path.slice(Math.max(0, ci - 2), ci + 4);
-  const pathRows = shown.map(x => `<div class="row fd-pr ${x.cur ? 'cur' : ''} ${x.done ? 'done' : ''}"><span class="fd-pe" aria-hidden="true">${x.c.e}</span><span class="rt"><span class="rtt">${esc(foodText(x.c.title, pr))}</span>${x.done ? `<span class="rts">Cumplido · ${dShort(x.done)}</span>` : x.skipped ? `<span class="rts">Saltado${x.days ? ` · ${x.days}/${x.c.target}` : ''}</span>` : ''}</span>${x.cur ? '<span class="pill">Ahora</span>' : x.done ? `<span class="lv-ok">${I.check}</span>` : ''}</div>`).join('');
+  const pathRows = shown.map(x => `<${x.cur ? 'div' : `button data-a="fsGo" data-v="ch" data-id="${x.c.id}"`} class="row fd-pr ${x.cur ? 'cur' : ''} ${x.done ? 'done' : ''}"><span class="fd-pe" aria-hidden="true">${x.c.e}</span><span class="rt"><span class="rtt">${esc(foodText(x.c.title, pr))}</span>${x.done ? `<span class="rts">Cumplido · ${dShort(x.done)}</span>` : x.skipped ? `<span class="rts">Saltado${x.days ? ` · ${x.days}/${x.c.target}` : ''}</span>` : ''}</span>${x.cur ? '<span class="pill">Ahora</span>' : x.done ? `<span class="lv-ok">${I.check}</span>` : x.days ? `<span class="muted">${x.days}/${x.c.target}</span>` : `<span class="chev">${I.chevR}</span>`}</${x.cur ? 'div' : 'button'}>`).join('');
+  const howG = group(c.how.map(t => `<div class="row hb-how"><span class="hb-bul">${I.check}</span><span class="rt"><span class="rtt">${esc(foodText(t, pr))}</span></span></div>`), { header: 'Cómo hacerlo', footer: other ? `Puedes adelantarlo: +${XP_TICK} XP por día marcado y +${xp} al cumplirlo. Tu desafío actual sigue siendo «${esc(cur ? cur.title : '')}».` : `+${XP_TICK} XP cada día que lo marcas y +${xp} al cumplirlo. Saltar lo deja para el final, sin XP.` });
+  const bodyG = ben.length ? `<h3 class="gh">Qué hace en tu cuerpo</h3><div class="group fb-g">${foodBodyHTML(ben, ui.foodZone)}</div>` : '';
+  const hero = `<div class="fd-hero"><span class="fd-em xl" aria-hidden="true">${c.e}</span><p class="lvl-k">${kicker}${c.t === 'recipe' ? ' · receta' : ''}</p><h3>${esc(foodText(c.title, pr))}</h3><p class="fd-why">${esc(foodText(c.why, pr))}</p>
+      ${c.target > 1 && !dn ? `<p class="fd-goal">${tickDots(n, c.target)}<span>${n} de ${c.target} días · un toque por día</span></p>` : ''}</div>`;
+  if (other) return `${head}<div class="sheet-body fd-sheet">${hero}
+    ${dn ? '' : `<div class="hb-btns"><button class="btn ${on ? 'tinted' : 'primary'} big" data-a="foodTick" data-id="${pr.id}"${chA}>${I.check}${on ? 'Hecho hoy' : 'Hecho'}</button></div>`}
+    ${recBtns.length ? group(recBtns) : ''}${howG}${bodyG}</div>`;
   return `${head}<div class="sheet-body fd-sheet">${doneBan}
-    <div class="fd-hero"><span class="fd-em xl" aria-hidden="true">${c.e}</span><p class="lvl-k">Desafío ${position(f)} de ${CHALLENGES.length}${c.t === 'recipe' ? ' · receta' : ''}</p><h3>${esc(foodText(c.title, pr))}</h3><p class="fd-why">${esc(foodText(c.why, pr))}</p>
+    <div class="fd-hero"><span class="fd-em xl" aria-hidden="true">${c.e}</span><p class="lvl-k">${kicker}${c.t === 'recipe' ? ' · receta' : ''}</p><h3>${esc(foodText(c.title, pr))}</h3><p class="fd-why">${esc(foodText(c.why, pr))}</p>
       ${c.target > 1 ? `<p class="fd-goal">${tickDots(n, c.target)}<span>${n} de ${c.target} días · un toque por día</span></p>` : ''}</div>
     <div class="hb-btns"><button class="btn ${on ? 'tinted' : 'primary'} big" data-a="foodTick" data-id="${pr.id}">${I.check}${on ? 'Hecho hoy' : c.target > 1 ? 'Hoy lo hice' : '¡Lo hice!'}</button>
       ${f.queue.length > 1 ? `<button class="btn plain" data-a="foodSkip" data-id="${pr.id}">Saltar por ahora</button>` : ''}</div>
@@ -430,18 +442,51 @@ function recBookHTML(id) {
   return `${fsHead(b.title.replace(/^\d+\s+(Deliciosas\s+)?/, ''), true)}<div class="sheet-body rc-sheet">${b.cover ? `<img class="rc-cover" src="${b.cover}" alt="">` : ''}${b.subtitle ? `<p class="gf center">${esc(b.subtitle)}</p>` : ''}
     ${guide.length ? group(guide, { header: 'Guía' }) : ''}${secs}${hidden ? `<p class="gf center">${hidden} ${hidden === 1 ? 'receta oculta' : 'recetas ocultas'} por tener gluten.</p>` : ''}</div>`;
 }
-function recipeHTML(id) {
-  const p = packNow(), r = p && p.recipes.find(x => x.id === id); if (!r) return recLibHTML(true);
-  return `${fsHead(r.book === 'aderezos' ? 'Aderezo' : 'Ensalada', true)}<div class="sheet-body rc-sheet rc-rec"><div class="rc-top">${r.img ? `<img class="rc-side" src="${r.img}" alt="${esc(r.name)}">` : ''}<div class="rc-head">
+const recipeBody = r => `<div class="rc-top">${r.img ? `<img class="rc-side" src="${r.img}" alt="${esc(r.name)}">` : ''}<div class="rc-head">
     <p class="lvl-k">${esc(r.section)}</p><h3 class="rc-title">${esc(r.name)}</h3><div class="rc-tags">${tagChips(r.tags)}</div>
     ${r.nutrition ? `<p class="rc-nut">${esc(r.nutrition)}</p>` : ''}${r.meta ? `<p class="rc-meta">${esc(r.meta)}</p>` : ''}</div></div>
     ${group(r.ingredients.map(t => `<div class="row rc-ing"><span class="rc-b"></span><span class="rt"><span class="rtt">${esc(t)}</span></span></div>`), { header: esc(r.ingHead || 'Ingredientes') })}
-    <h3 class="gh">${esc(r.howHead || 'Cómo se hace')}</h3><div class="group rc-how"><p>${esc(r.how || '')}</p>${r.note ? `<p class="rc-noteline">${esc(r.note)}</p>` : ''}</div></div>`;
+    <h3 class="gh">${esc(r.howHead || 'Cómo se hace')}</h3><div class="group rc-how"><p>${esc(r.how || '')}</p>${r.note ? `<p class="rc-noteline">${esc(r.note)}</p>` : ''}</div>`;
+const guideBody = g => `${g.img ? `<img class="rc-float" src="${g.img}" alt="">` : ''}${blocksHTML(g.blocks)}`;
+const recKind = r => (r.book === 'aderezos' ? 'Aderezo' : 'Ensalada');
+const guideOf = (b, i) => (i === 'notice' ? b.notice : (b.guide || [])[+i]);
+function recipeHTML(id) {
+  const p = packNow(), r = p && p.recipes.find(x => x.id === id); if (!r) return recLibHTML(true);
+  return `${fsHead(recKind(r), true)}<div class="sheet-body rc-sheet rc-rec">${recipeBody(r)}</div>`;
 }
 function recGuideHTML(bookId, i) {
   const p = packNow(), b = p && p.books.find(x => x.id === bookId); if (!b) return recLibHTML(true);
-  const g = i === 'notice' ? b.notice : (b.guide || [])[+i]; if (!g) return recBookHTML(bookId);
-  return `${fsHead(g.title, true)}<div class="sheet-body rc-sheet rc-guide">${g.img ? `<img class="rc-float" src="${g.img}" alt="">` : ''}${blocksHTML(g.blocks)}</div>`;
+  const g = guideOf(b, i); if (!g) return recBookHTML(bookId);
+  return `${fsHead(g.title, true)}<div class="sheet-body rc-sheet rc-guide">${guideBody(g)}</div>`;
+}
+// ── Recetas en la pestaña Movimientos (v1.30): un bloque grande por libro y, dentro, sus secciones
+const recRow = r => `<button class="row rc-row" data-a="recOpen" data-id="${r.id}">${r.img ? `<img class="rc-th" src="${r.img}" alt="" loading="lazy">` : ''}<span class="rt"><span class="rtt">${esc(r.name)}</span><span class="rts">${esc((r.nutrition || '').replace(/^por 3 cdas\.: /, '').split(' · ').slice(0, 2).join(' · '))}${(r.tags || []).includes('AP') ? ' · alta en proteína' : ''}</span></span><span class="chev">${I.chevR}</span></button>`;
+const recMatch = (r, q) => !q || fold(`${r.name} ${r.section} ${r.ingredients.join(' ')}`).includes(fold(q));
+function recipesList() {
+  const p = packNow(); if (!p) return '';
+  const ng = foodOf(store.active).noGluten, q = ui.rq.trim();
+  let html = '', total = 0;
+  p.books.forEach(b => {
+    const list = p.recipes.filter(r => r.book === b.id && recipeOk(r, ng) && recMatch(r, q)); total += list.length;
+    if (q && !list.length) return;
+    html += `<section class="rb"><div class="rb-head">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : ''}<div><h2>${esc(b.title)}</h2>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ''}<em>${list.length} ${list.length === 1 ? 'receta' : 'recetas'}${ng ? ' sin gluten' : ''}</em></div></div>`;
+    if (!q) {
+      const gs = (b.guide || []).map((g, i) => row({ icon: `<span class="ri-ms">${I.info}</span>`, title: esc(g.title), chev: true, a: 'recGuide', data: `data-book="${esc(b.id)}" data-i="${i}"` }));
+      if (b.notice) gs.push(row({ icon: `<span class="ri-ms">${I.info}</span>`, title: esc(b.notice.title || 'Aviso'), chev: true, a: 'recGuide', data: `data-book="${esc(b.id)}" data-i="notice"` }));
+      if (gs.length) html += group(gs, { header: 'Guía' });
+    }
+    (b.sections || []).forEach(s => { const rs = list.filter(r => r.section === s); if (rs.length) html += group(rs.map(recRow), { header: esc(s) }); });
+    html += '</section>';
+  });
+  return total ? html : `<p class="empty">Ninguna receta coincide con «${esc(q)}».</p>`;
+}
+function recipesPage() {
+  if (!set().recipePack) return `<div class="fd-hero"><span class="fd-em xl" aria-hidden="true">🫙</span><h3>Tu recetario</h3><p class="fd-why">Las recetas de tus libros (ensaladas en frasco y aderezos) se guardan solo en este teléfono. Abre el archivo del recetario que te enviaron.</p></div>${fileBtn('Importar recetario')}<p class="gf center">El archivo se llama «recetario-anita.json». Si lo recibiste por WhatsApp o correo, primero guárdalo en Archivos.</p>`;
+  if (!packNow()) { loadPack().then(p => { if (!p) { delete set().recipePack; store.save(); } if (nav.tab === 'moves' && ui.movesMode === 'recipes') render(); }); return '<p class="gf center">Cargando recetas…</p>'; }
+  const ng = foodOf(store.active).noGluten;
+  return `<div class="searchbar">${I.search}<input type="search" placeholder="Buscar receta o ingrediente" value="${esc(ui.rq)}" data-in="rsearch" autocomplete="off" aria-label="Buscar receta"></div>
+    <div class="chips"><button class="chip ${ng ? 'on' : ''}" data-a="recGluten" aria-pressed="${ng}">${ng ? I.check : ''}Solo sin gluten</button></div>
+    <div id="recList">${recipesList()}</div>`;
 }
 // pila de vistas de la hoja de alimentación
 function fsHTML() {
@@ -450,6 +495,7 @@ function fsHTML() {
   if (top.v === 'book') return recBookHTML(top.id);
   if (top.v === 'rec') return recipeHTML(top.id);
   if (top.v === 'guide') return recGuideHTML(top.book, top.i);
+  if (top.v === 'ch') return foodSheetHTML(store.active.id, top.id);
   return foodSheetHTML(store.active.id);
 }
 function fsShow(first) {
@@ -458,7 +504,7 @@ function fsShow(first) {
   const top = (ui.fs || [])[ui.fs.length - 1];
   if (top && top.v !== 'food' && set().recipePack && !packNow()) loadPack().then(p => { if (!p) { delete set().recipePack; store.save(); } if ($('#sheet-layer.show .sheet.fd-layer')) refreshSheet(fsHTML()); });
 }
-const foodRefresh = () => { if ($('#sheet-layer.show .sheet.fd-layer') && (ui.fs || []).slice(-1)[0].v === 'food') refreshSheet(fsHTML()); render(); };
+const foodRefresh = () => { if ($('#sheet-layer.show .sheet.fd-layer') && ['food', 'ch'].includes((ui.fs || []).slice(-1)[0].v)) refreshSheet(fsHTML()); render(); };
 // Historial → Actividad: tarjeta de alimentación y su hoja (desafíos cumplidos, días marcados, recetas, XP)
 function foodHistHTML(pr) {
   if (!foodOn() && !pr.food) return '';
@@ -620,7 +666,19 @@ const VIEWS = {
     const html = `<div class="searchbar">${I.search}<input type="search" placeholder="Buscar movimiento o músculo" value="${esc(ui.q)}" data-in="search" autocomplete="off" aria-label="Buscar"></div>
       <div class="chips"><button class="chip filter ${nF ? 'on' : ''}" data-a="openFilters">${I.sliders}Filtros${nF ? `<span class="n">${nF}</span>` : ''}</button>${active.map(([k, v, n]) => `<button class="chip removable" data-a="fRemove" data-k="${k}" data-v="${esc(v)}" aria-label="Quitar filtro ${esc(n)}">${esc(n)}${I.x}</button>`).join('')}</div>
       <div id="catList">${catalogList()}</div>`;
-    return { title: 'Movimientos', large: true, right: `<button class="navbtn" data-a="muscleMap">Músculos</button>`, html };
+    const sw = to => `<button class="mode-btn" data-a="movesMode" data-v="${to}">${to === 'recipes' ? I.jar : I.grid}${to === 'recipes' ? 'Recetas' : 'Movimientos'}</button>`;
+    if (ui.movesMode === 'recipes') return { title: 'Recetas', large: true, titleRight: sw('moves'), html: recipesPage() };
+    return { title: 'Movimientos', large: true, titleRight: sw('recipes'), right: `<button class="navbtn" data-a="muscleMap">Músculos</button>`, html };
+  },
+  recipe(t) {
+    const p = packNow(), r = p && p.recipes.find(x => x.id === t.id);
+    if (!r) return { title: 'Receta', backLabel: 'Recetas', html: '<p class="empty">Esta receta no está en este teléfono.</p>' };
+    return { title: recKind(r), backLabel: 'Recetas', html: `<div class="rc-rec rc-page">${recipeBody(r)}</div>` };
+  },
+  recGuide(t) {
+    const p = packNow(), b = p && p.books.find(x => x.id === t.book), g = b && guideOf(b, t.i);
+    if (!g) return { title: 'Guía', backLabel: 'Recetas', html: '<p class="empty">No disponible.</p>' };
+    return { title: g.title, backLabel: 'Recetas', html: `<div class="rc-guide rc-page">${guideBody(g)}</div>` };
   },
 
   move(t) {
@@ -1334,6 +1392,10 @@ const A = {
   novOff: el => { rot().cur[el.dataset.id] = { off: true }; store.save(); render(); },
   novOn: el => { delete rot().cur[el.dataset.id]; store.save(); render(); },
   // niveles y logros
+  movesMode: el => { ui.movesMode = el.dataset.v === 'recipes' ? 'recipes' : 'moves'; try { localStorage.setItem('ptw.movesMode', ui.movesMode); } catch (e) { } nav.stacks.moves = nav.stacks.moves.slice(0, 1); stopAnim(); render(); },
+  recOpen: el => push('recipe', { id: el.dataset.id }),
+  recGuide: el => push('recGuide', { book: el.dataset.book, i: el.dataset.i }),
+  recGluten: () => { const f = foodOf(store.active); f.noGluten = !f.noGluten; store.save(); render(); },
   foodHistOpen: el => openSheet(foodHistSheetHTML(el.dataset.id), { cls: 'tall' }),
   foodOpen: () => { ui.fs = [{ v: 'food' }]; ui.foodZone = null; fsShow(true); },
   fsGo: el => { const d = el.dataset; (ui.fs = ui.fs || [{ v: 'food' }]).push({ v: d.v, id: d.id, book: d.book, i: d.i }); fsShow(); },
@@ -1342,12 +1404,12 @@ const A = {
   foodZone: el => { ui.foodZone = ui.foodZone === el.dataset.z ? null : el.dataset.z; const box = $('#sheet-layer .fb'); if (box) { box.querySelectorAll('[data-z]').forEach(x => x.classList.toggle('on', x.dataset.z === ui.foodZone)); const t = box.querySelector(`.fb-z[data-z="${ui.foodZone}"]`); if (t) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } },
   foodPathAll: () => { ui.foodPathAll = !ui.foodPathAll; refreshSheet(fsHTML()); },
   foodTick: el => {
-    const pr = store.profile(el.dataset.id), f = foodOf(pr), r = foodTickFn(f, today()); store.save();
+    const pr = store.profile(el.dataset.id), f = foodOf(pr), ch = el.dataset.ch, r = ch ? foodTickFn(f, today(), ch) : foodTickFn(f, today()); store.save();
     if (r.completed) {
       sfx.tap(); const ms = foodMilestones(pr.id); store.save();
       toast(ms ? `¡Desafío cumplido! Logro: ${ms.name}` : `¡Desafío cumplido! +${r.completed.t === 'recipe' ? XP_RECIPE : XP_DONE} XP`, 2600);
       ui.foodZone = null; const sh = $('#sheet-layer .sheet'); if (sh) sh.scrollTop = 0;
-    } else if (r.on) { sfx.tap(); const c = current(f); toast(`+${XP_TICK} XP · ${daysOf(f, c.id).length} de ${c.target} días`); }
+    } else if (r.on) { sfx.tap(); const c = ch ? CHALLENGE_BY_ID[ch] : current(f); toast(c.target > 1 ? `+${XP_TICK} XP · ${daysOf(f, c.id).length} de ${c.target} días` : `+${XP_TICK} XP`); }
     foodRefresh();
   },
   foodUndo: el => {
@@ -1683,6 +1745,7 @@ function afterSetting() {
 // inputs
 const INPUT = {
   search: el => { ui.q = el.value; $('#catList').innerHTML = catalogList(); },
+  rsearch: el => { ui.rq = el.value; const l = $('#recList'); if (l) l.innerHTML = recipesList(); },
   pickerSearch: el => { picker.q = el.value; $('#pickList').innerHTML = pickerList(); },
   profName: el => { profOf(el.dataset.id).name = el.value.trim() || 'Perfil'; store.save(); },
   profNum: el => { const pr = profOf(el.dataset.id), v = parseFloat(el.value); if (v > 0) pr[el.dataset.k] = el.dataset.k === 'birthYear' ? Math.round(v) : v; else delete pr[el.dataset.k]; store.save(); },

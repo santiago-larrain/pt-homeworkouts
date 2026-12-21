@@ -1024,3 +1024,18 @@ button.cd { border: 0; padding: 0; position: relative; cursor: pointer; }
 .rc-card { margin-top: var(--s2); padding: 10px 12px; border-radius: 12px; background: var(--card); box-shadow: var(--sh-1); } .rc-card p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--label2); line-height: 1.4; }
 .rc-note { margin-top: var(--s3); padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: var(--fs-sm); line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) { .fd-check.on, .fb-pin { animation: none; } .lvl-chip .lc-fg { transition: none; } }
+
+/* ── v1.30: Recetas dentro de la pestaña Movimientos */
+.mode-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: var(--hit); padding: 0 14px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font: var(--fw-semi) var(--fs-md) var(--round); cursor: pointer; }
+.mode-btn .i { width: 18px; height: 18px; }
+.mode-btn:active { opacity: .7; }
+.rb { margin-top: var(--s5, 28px); }
+.rb:first-child { margin-top: var(--s2); }
+.rb-head { display: flex; align-items: center; gap: var(--s3); padding: var(--s3); border-radius: var(--r-xl); background: radial-gradient(120% 100% at 0% 0%, var(--accent-soft), transparent 65%), var(--card); box-shadow: var(--sh-1); }
+.rb-head img { width: 76px; height: 100px; object-fit: cover; border-radius: 12px; flex: none; box-shadow: var(--sh-1); }
+.rb-head h2 { margin: 0; font: var(--fw-bold) var(--fs-xl) var(--round); line-height: 1.15; text-wrap: balance; }
+.rb-head p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--label2); }
+.rb-head em { display: block; margin-top: 6px; font-style: normal; font-size: var(--fs-xs); font-weight: var(--fw-semi); letter-spacing: .05em; text-transform: uppercase; color: var(--accent-ink); }
+.rc-page { padding-bottom: var(--s4); }
+.rc-page .rc-top { margin-top: var(--s1); }
+.fd-pr { width: 100%; text-align: left; } button.fd-pr:active { background: var(--fill); }

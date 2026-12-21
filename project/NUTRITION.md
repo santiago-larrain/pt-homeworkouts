@@ -18,6 +18,8 @@ Reemplaza al hábito «1 % mejor» de v1.28 (su XP y sus días se conservan: ver
   - **Inicio**: tarjeta bajo los círculos de la semana (emoji, «Desafío N de 61», título, la oración, puntos si son varios días y un botón ✓ redondo).
   - **Hoja** (pila de vistas con «Atrás»): el desafío, «Saltar por ahora», la receta y su aderezo, «Cómo hacerlo»,
     **«Qué hace en tu cuerpo»** (el cuerpo de frente con un pin por zona; tocar un pin resalta su explicación), «El camino» y el recetario.
+  - **Adelantar desafíos (v1.30)**: tocar uno del camino muestra su detalle con «Hecho» (+XP); al cumplirlo sale de la fila sin mover a los demás.
+  - **Movimientos → Recetas (v1.30)**: el recetario completo como página, un bloque por libro, con búsqueda y filtro sin gluten.
   - **Historial → Actividad**: tarjeta «Alimentación» (desafíos, días marcados, recetas, XP y la lista de cumplidos).
   - **Ajustes → Alimentación**: mostrar en Inicio (`settings.foodTips`), «Sin gluten» por perfil, importar / eliminar el recetario.
 - XP (`ledgerOf` y la tendencia de XP): +5 por día marcado, +30 por desafío cumplido, +50 si es una receta.

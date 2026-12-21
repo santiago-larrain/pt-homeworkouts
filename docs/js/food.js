@@ -30,6 +30,7 @@ export function foodOf(pr) {
 export const current = f => CHALLENGE_BY_ID[f.queue[0]] || null;
 export const daysOf = (f, id) => (f.prog[id] || []);
 export const tickedToday = (f, now, id = f.queue[0]) => daysOf(f, id).includes(isoDay(now));
+export const doneOf = (f, id) => f.done.find(d => d.id === id && (d.round || 1) === f.round) || null;
 export const justDone = (f, now) => (f.last && f.last.date === isoDay(now) && CHALLENGE_BY_ID[f.last.id]) ? CHALLENGE_BY_ID[f.last.id] : null;
 export const doneCount = f => f.done.length;
 export const position = f => CHALLENGES.length - f.queue.length + 1; // «desafío n de N» en la vuelta actual
@@ -41,15 +42,17 @@ export function proteinG(pr) {
 }
 export const foodText = (s, pr) => String(s || '').replace('{g}', proteinG(pr));
 
-// marca / desmarca hoy el desafío actual. Devuelve {on, completed: desafío cumplido o null}
-export function tick(f, now) {
-  const c = current(f); if (!c) return { on: false, completed: null };
+// marca / desmarca hoy un desafío (por defecto el actual; también uno futuro, sin cambiar el orden de la fila).
+// Al llegar a su meta sale de la fila. Devuelve {on, completed: desafío cumplido o null}
+export function tick(f, now, id = f.queue[0]) {
+  const c = CHALLENGE_BY_ID[id]; if (!c || !f.queue.includes(id)) return { on: false, completed: null };
   const k = isoDay(now), days = f.prog[c.id] || (f.prog[c.id] = []);
   if (days.includes(k)) { f.prog[c.id] = days.filter(x => x !== k); return { on: false, completed: null }; }
   days.push(k);
   if (days.length >= c.target) {
+    const pos = f.queue.indexOf(c.id);
     f.done.push({ id: c.id, date: k, round: f.round });
-    f.queue.shift(); f.last = { id: c.id, date: k };
+    f.queue.splice(pos, 1); f.last = { id: c.id, date: k, pos };
     return { on: true, completed: c };
   }
   return { on: true, completed: null };
@@ -61,7 +64,8 @@ export function undo(f, now) {
   const k = isoDay(now), i = f.done.map(d => d.id).lastIndexOf(c.id);
   if (i >= 0) f.done.splice(i, 1);
   f.prog[c.id] = (f.prog[c.id] || []).filter(x => x !== k);
-  f.queue = [c.id, ...f.queue.filter(id => id !== c.id)];
+  const q = f.queue.filter(id => id !== c.id), pos = Number.isInteger(f.last.pos) ? Math.min(f.last.pos, q.length) : 0;
+  q.splice(pos, 0, c.id); f.queue = q; // vuelve a su lugar en la fila
   delete f.last;
   return true;
 }
