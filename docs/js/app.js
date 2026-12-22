@@ -29,7 +29,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.34';
+const APP_VERSION = '1.35';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -380,6 +380,49 @@ function foodBodyHTML(ben, sel) {
   const pins = ben.map(b => `<button class="fb-pin ${sel === b.id ? 'on' : ''}" data-a="foodZone" data-z="${b.id}" style="left:${((100 + b.zone.x) / 2).toFixed(1)}%;top:${(b.zone.y / 420 * 100).toFixed(1)}%" aria-label="${esc(b.zone.name)}">${b.zone.e}</button>`).join('');
   const list = ben.map(b => `<div class="fb-z ${sel === b.id ? 'on' : ''}" data-z="${b.id}"><p class="fb-zh"><span aria-hidden="true">${b.zone.e}</span>${esc(b.zone.name)}</p>${b.items.map(x => `<p class="fb-it"><span aria-hidden="true">${x.food.e}</span><span>${esc(x.text)}</span></p>`).join('')}</div>`).join('');
   return `<div class="fb"><div class="fb-fig" role="img" aria-label="Zonas del cuerpo: ${esc(ben.map(b => b.zone.name).join(', '))}"><div class="fb-body">${svg}${pins}</div></div><div class="fb-list">${list}</div></div>`;
+}
+
+// ── pop-up al marcar «Hecho» (v1.35): el alimento «entra» al cuerpo y sus efectos aparecen de a uno.
+// Avanza solo (según el largo del texto) o al tocar; al final quedan todas las zonas y se pueden releer tocándolas.
+const FP = { t: null, ben: [], i: -1, back: null };
+function foodPop(c, { title, sub = '' }) {
+  const ben = benefitsOf(c), box = $('#food-pop'); if (!ben.length) return false;
+  clearTimeout(FP.t); clearTimeout(FP.hide); injectMuscleMapCSS();
+  Object.assign(FP, { ben, i: -1, back: document.activeElement });
+  const svg = muscleMapSVG({}, { views: 'front', titles: false, style: false, gender: store.active.gender === 'm' ? 'm' : 'f' });
+  const pins = ben.map((b, k) => `<button class="fb-pin fp-pin" data-a="fpPin" data-i="${k}" disabled style="left:${((100 + b.zone.x) / 2).toFixed(1)}%;top:${(b.zone.y / 420 * 100).toFixed(1)}%" aria-label="${esc(b.zone.name)}">${b.zone.e}</button>`).join('');
+  box.innerHTML = `<div class="fp-scrim" data-a="fpNext"></div><div class="fp-card" role="dialog" aria-modal="true" aria-label="Qué hace en tu cuerpo" data-a="fpNext">
+    <p class="lvl-k">${esc(title)}</p><h3>Qué hace en tu cuerpo</h3>${sub ? `<p class="fp-sub">${esc(sub)}</p>` : ''}
+    <div class="fp-stage"><div class="fb-body">${svg}<span class="fp-wave" aria-hidden="true"></span>${pins}<span class="fp-food" aria-hidden="true">${c.e}</span></div></div>
+    <div class="fp-cap" aria-live="polite"></div>
+    <div class="fp-dots" aria-hidden="true">${ben.map(() => '<i></i>').join('')}</div>
+    <button class="btn tinted big fp-btn" data-a="fpClose">Saltar</button></div>`;
+  box.classList.add('on'); requestAnimationFrame(() => box.classList.add('show'));
+  box.querySelector('.fp-btn').focus({ preventScroll: true });
+  FP.t = setTimeout(() => fpStep(0), matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1250);
+  return true;
+}
+function fpShow(k) {
+  const box = $('#food-pop'), b = FP.ben[k];
+  box.querySelectorAll('.fp-pin').forEach((x, j) => x.classList.toggle('on', j === k));
+  box.querySelector('.fp-cap').innerHTML = `<div class="fp-z"><p class="fb-zh"><span aria-hidden="true">${b.zone.e}</span>${esc(b.zone.name)}</p>${b.items.map(x => `<p class="fb-it"><span aria-hidden="true">${x.food.e}</span><span>${esc(x.text)}</span></p>`).join('')}</div>`;
+}
+function fpStep(k) {
+  clearTimeout(FP.t); const box = $('#food-pop'); if (!box.classList.contains('show')) return;
+  FP.i = k; const pins = box.querySelectorAll('.fp-pin');
+  if (k >= FP.ben.length) {
+    box.classList.add('end'); pins.forEach(x => { x.classList.remove('on'); x.classList.add('in'); x.disabled = false; });
+    box.querySelector('.fp-cap').innerHTML = `<div class="fp-all">${FP.ben.map((b, j) => `<button class="mchip" data-a="fpPin" data-i="${j}">${b.zone.e} ${esc(b.zone.name)}</button>`).join('')}</div>`;
+    const btn = box.querySelector('.fp-btn'); btn.textContent = 'Listo'; btn.classList.replace('tinted', 'primary'); return;
+  }
+  pins[k].classList.add('in'); fpShow(k);
+  box.querySelectorAll('.fp-dots i').forEach((x, j) => x.classList.toggle('on', j <= k));
+  FP.t = setTimeout(() => fpStep(k + 1), 1500 + 28 * FP.ben[k].items.reduce((n, x) => n + x.text.length, 0));
+}
+function fpClose() {
+  clearTimeout(FP.t); const box = $('#food-pop'); box.classList.remove('show');
+  FP.hide = setTimeout(() => { box.classList.remove('on', 'end'); box.innerHTML = ''; }, 240);
+  if (FP.back && FP.back.isConnected) FP.back.focus({ preventScroll: true });
 }
 
 const recipeName = id => { const p = packNow(), r = p && p.recipes.find(x => x.id === id); return r ? r.name : (RECIPE_NAMES[id] || id); };
@@ -1438,11 +1481,19 @@ const A = {
     const pr = store.profile(el.dataset.id), f = foodOf(pr), ch = el.dataset.ch, r = ch ? foodTickFn(f, today(), ch) : foodTickFn(f, today()); store.save();
     if (r.completed) {
       sfx.tap(); const ms = foodMilestones(pr.id); store.save();
-      toast(ms ? `¡Desafío cumplido! Logro: ${ms.name}` : `¡Desafío cumplido! +${r.completed.t === 'recipe' ? XP_RECIPE : XP_DONE} XP`, 2600);
+      const xp = `+${r.completed.t === 'recipe' ? XP_RECIPE : XP_DONE} XP`;
+      if (!foodPop(r.completed, { title: `¡Desafío cumplido! ${xp}`, sub: ms ? `Logro: ${ms.name}` : '' })) toast(ms ? `¡Desafío cumplido! Logro: ${ms.name}` : `¡Desafío cumplido! ${xp}`, 2600);
       ui.foodZone = null; const sh = $('#sheet-layer .sheet'); if (sh) sh.scrollTop = 0;
-    } else if (r.on) { sfx.tap(); const c = ch ? CHALLENGE_BY_ID[ch] : current(f); toast(c.target > 1 ? `+${XP_TICK} XP · ${daysOf(f, c.id).length} de ${c.target} días` : `+${XP_TICK} XP`); }
+    } else if (r.on) {
+      sfx.tap(); const c = ch ? CHALLENGE_BY_ID[ch] : current(f), msg = c.target > 1 ? `+${XP_TICK} XP · ${daysOf(f, c.id).length} de ${c.target} días` : `+${XP_TICK} XP`;
+      if (!foodPop(c, { title: msg })) toast(msg);
+    }
     foodRefresh();
   },
+  // tocar la tarjeta adelanta; al final, tocar fuera cierra
+  fpNext: el => { if (FP.i < FP.ben.length) fpStep(FP.i + 1); else if (el.classList.contains('fp-scrim')) fpClose(); },
+  fpPin: el => { if (FP.i >= FP.ben.length) fpShow(+el.dataset.i); },
+  fpClose: () => fpClose(),
   foodUndo: el => {
     const pr = store.profile(el.dataset.id); if (!foodUndoFn(foodOf(pr), today())) return;
     // los logros de alimentación de hoy que ya no se cumplen se retiran (fue un toque por error)
@@ -1806,6 +1857,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
   const f = A[el.dataset.a]; if (f) { e.preventDefault(); f(el, e); }
 });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#food-pop.show')) fpClose(); });
 document.addEventListener('input', e => {
   const el = e.target; const k = el.dataset.in; if (!k) return;
   if (k.startsWith('set:') && el.type === 'range') { set()[k.slice(4)] = +el.value; store.save(); configureAudio(set()); return; }

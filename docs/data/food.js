@@ -11,7 +11,7 @@
 export const ZONES = {
   cerebro: { e: '🧠', name: 'Cerebro y ánimo', x: 0, y: 17 },
   sueno: { e: '😴', name: 'Sueño', x: -40, y: 22 },
-  ojos: { e: '👀', name: 'Vista', x: 0, y: 39 },
+  ojos: { e: '👀', name: 'Vista', x: 38, y: 34 },
   defensas: { e: '🛡️', name: 'Defensas', x: 0, y: 64 },
   corazon: { e: '❤️', name: 'Corazón', x: 16, y: 108 },
   musculo: { e: '💪', name: 'Músculos', x: -64, y: 118 },
