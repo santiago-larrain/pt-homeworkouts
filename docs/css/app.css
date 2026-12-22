@@ -1058,3 +1058,15 @@ button.cd { border: 0; padding: 0; position: relative; cursor: pointer; }
 .sheet { overscroll-behavior-y: contain; will-change: transform; }
 .sheet.hdrag > :not(.grabber) { transform: translateX(var(--hx, 0)); opacity: var(--ho, 1); }
 .sheet.hdrag-end > :not(.grabber) { transition: transform var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out); }
+
+/* ───────── v1.34 · insignia de rango y racha con números iguales */
+.lvl-chip, .streak-chip { position: relative; height: 54px; }
+.lvl-chip svg { width: auto; height: 54px; aspect-ratio: 40 / 48; overflow: visible; filter: drop-shadow(0 4px 8px var(--accent-soft)); }
+.lvl-chip .rk-bg { fill: var(--card); }
+.lvl-chip .rk-fill { fill: var(--accent-soft); transition: y .6s var(--ease-out); }
+.lvl-chip .rk-line { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
+.lvl-chip .rk-ch { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chip-n { position: absolute; left: 0; right: 0; top: 38px; transform: translateY(-50%); text-align: center; font: var(--fw-bold) 20px/1 var(--round); font-variant-numeric: tabular-nums; color: var(--accent-ink); pointer-events: none; }
+.streak-chip.done .chip-n { color: var(--on-accent); }
+.lvl-chip:active svg, .streak-chip:active .flame { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) { .lvl-chip .rk-fill { transition: none; } }

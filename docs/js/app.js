@@ -29,7 +29,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const MOVES = ALL_MOVES.filter(m => hasFrames(m.id));
 const S = () => store.state;
 const set = () => S().settings;
-const APP_VERSION = '1.33';
+const APP_VERSION = '1.34';
 // ajuste al terminar: «costó» = tardó más de 1,8× lo esperado; progresión por tope de repeticiones (mancuernas: más peso desde 20)
 const EFFORT_FACES = ['😌', '🙂', '😅', '😓', '🥵'];
 const REPS_STRIP_MS = 4200, SLOW = 1.8, DB_CAP = 20, REPS_TOP = 30, TIME_TOP = 90;
@@ -1113,14 +1113,17 @@ function streakLine(pid) {
 // Racha base («Rachas»): semanas seguidas con al menos una sesión o actividad, aunque la meta sea mayor
 // Llama grande con el número DENTRO (sin el hueco interior del ícono: el número ocupa el cuerpo). Llena = semana cumplida.
 const FLAME_D = 'M12 1C13.2 4.4 16.4 6.2 17.8 9.6C18.4 8.4 18.4 7 18 5.6C20.4 8 21 11.6 21 14.4C21 19 17 22.8 12 22.8C7 22.8 3 19 3 14.4C3 11.4 4.6 9 6.6 7.2C6.6 9 7.2 10.2 8.2 11C8 7.4 9.6 3.8 12 1Z';
+// v1.34: los dos números son HTML con el mismo tamaño y la misma línea central (.chip-n), no texto SVG escalado distinto
 function streakChip(pid) {
-  const b = baselineStreak(profEntries(pid)), n = b.n, big = String(n).length >= 2;
-  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Racha: ${n}"><svg viewBox="2.6 0.4 18.8 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/><text x="12" y="16.8" text-anchor="middle" dominant-baseline="central" class="fl-n ${big ? 'two' : ''}">${n}</text></svg></button>`;
+  const b = baselineStreak(profEntries(pid)), n = b.n;
+  return `<button class="streak-chip ${b.curDone ? 'done' : ''}" data-a="streakOpen" aria-label="Racha: ${n}"><svg viewBox="2.6 0.4 18.8 23.2" class="flame" aria-hidden="true"><path d="${FLAME_D}" ${b.curDone ? 'class="fl-fill"' : 'class="fl-line"'}/></svg><span class="chip-n" aria-hidden="true">${n}</span></button>`;
 }
-// Nivel (v1.29): insignia junto a la racha; al tocarla, la hoja de nivel con reto, equipo y logros
+// Nivel: insignia de rango (escudo con galones: 1 cada 6 niveles, máx. 3) que se llena desde abajo según el XP del nivel
+const RANK_D = 'M20 2L37 7V24C37 35 29.5 42.5 20 46C10.5 42.5 3 35 3 24V7Z';
 function levelChip(pid) {
-  const L = levelNow(pid);
-  return `<button class="lvl-chip" data-a="levelOpen" aria-label="Nivel ${L.n}, ${esc(L.name)}. ${L.next ? `${L.toNext} XP para el siguiente` : 'Nivel máximo'}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="lc-bg"/><circle cx="20" cy="20" r="17" class="lc-fg" stroke-dasharray="${(2 * Math.PI * 17).toFixed(1)}" stroke-dashoffset="${(2 * Math.PI * 17 * (1 - L.frac)).toFixed(1)}" transform="rotate(-90 20 20)"/><text x="20" y="20.5" text-anchor="middle" dominant-baseline="central" class="lc-n ${String(L.n).length > 1 ? 'two' : ''}">${L.n}</text></svg></button>`;
+  const L = levelNow(pid), ch = Math.min(3, 1 + Math.floor((L.n - 1) / 6)), fy = (46 - 44 * L.frac).toFixed(1);
+  const chev = Array.from({ length: ch }, (_, i) => `<path d="M10 ${17 - i * 4.6}L20 ${11 - i * 4.6}L30 ${17 - i * 4.6}" class="rk-ch"/>`).join('');
+  return `<button class="lvl-chip" data-a="levelOpen" aria-label="Nivel ${L.n}, ${esc(L.name)}. ${L.next ? `${L.toNext} XP para el siguiente` : 'Nivel máximo'}"><svg viewBox="0 0 40 48" aria-hidden="true"><defs><clipPath id="rkClip"><path d="${RANK_D}"/></clipPath></defs><path d="${RANK_D}" class="rk-bg"/><rect x="0" y="${fy}" width="40" height="48" class="rk-fill" clip-path="url(#rkClip)"/><path d="${RANK_D}" class="rk-line"/>${chev}</svg><span class="chip-n" aria-hidden="true">${L.n}</span></button>`;
 }
 function streakSheetHTML(pid) {
   const ents = profEntries(pid), b = baselineStreak(ents), wk = recentWeeks(ents, 8), goal = goalOf(pid);
