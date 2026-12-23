@@ -9,7 +9,7 @@ Todo el contenido visible está en **español** (Chile/neutral). El código y lo
 | Ruta | Qué es |
 |---|---|
 | `docs/` | **La app publicada** (raíz de GitHub Pages). Sin build: HTML + ES modules + CSS. |
-| `docs/data/catalog.js` | **Galería de movimientos** (`MOVES`, 92): los 17 originales + `moves2.js`. Fuente de verdad de cada ejercicio. La app solo muestra los que tienen fotogramas (`hasFrames`, hoy 78); los 14 multiarticulares de v1.27 esperan sus tiras de Wonder. |
+| `docs/data/catalog.js` | **Galería de movimientos** (`MOVES`, 92): los 17 originales + `moves2.js`. Fuente de verdad de cada ejercicio. La app solo muestra los que tienen fotogramas (`hasFrames`; desde v1.36, los 92). |
 | `docs/data/moves2.js` | Movimientos v2 (`MOVES2`, 75) con `CATEGORIES2` y `EQUIPMENT2`; lo genera `project/tools/gen_moves2.py` desde `project/catalog_v2/moves.json`. `catalog.js` los concatena. |
 | `docs/data/plans.js` | **Planes incluidos** (`DEFAULT_PLANS`): *Orión* (antes Dynamic Reset 3×3) + `PLANS2`. |
 | `docs/data/plans2.js` | Planes v2 (`PLANS2`, 7), con nombres de constelaciones: nombre con inicial según el foco (v1.20: A abdomen, B brazos, P piernas/glúteos, C cuerpo completo, M movilidad): Casiopea (cuerpo completo 20), Pléyades (glúteos y piernas con bandas), Bellatrix (tren superior), Andrómeda (id `core-postura`, core y postura), Miranda (movilidad 10) + **Polaris** (id `andromeda`, glúteos, pecho y cintura) y **Vía Láctea** (4 ejercicios al límite); lunas rápidas Mimas, Pandora, Ariel, Bianca, Calisto. `store.migrateLetterNames` (estado v9) renombra por id solo si la copia conserva el nombre anterior. Spec: `project/PLANS_ANITA.md`. |
@@ -34,6 +34,7 @@ Todo el contenido visible está en **español** (Chile/neutral). El código y lo
 | `docs/img/equipment/<id>.webp` | Ilustraciones de implementos (v1.9, Wonder, 360 px) para la hoja de cada implemento (chips de equipo → `eqSheetHTML` en `app.js`; cargas por perfil en `profile.loads`). Fuentes en `project/references/equipment/`. |
 | `docs/img/moves/<id>-N.webp` | Ilustraciones antiguas (ChatGPT/vector). **Ya no se usan en la app**; quedan como referencia visual. |
 | `project/renderer/` | Versión Node antigua del dibujo (exporta PNG). La app usa `docs/js/rig/`. |
+| `project/tools/compose_anim.py` | **Movimientos compuestos** (v1.36): los 14 multiarticulares de v1.27 no tienen tira de Wonder; se arman como títere con piezas de los fotogramas ya existentes (mismo personaje) y accesorios vectoriales. En `anim_config.json` llevan `"composed": true` y `build_anim.py` llama a `compose_anim.build(id, modelo)`. Los polígonos están en píxeles del fotograma de origen: si cambias un fotograma usado como fuente, revisa los compuestos. |
 | `project/references/anim/` | Tiras originales de Wonder (`<f\|m>-<id>.jpg`), fuente de los fotogramas. |
 | `project/tools/anim_config.json` | **Configuración por movimiento** (fotogramas, ancla, cortes por modelo, `pos`, `loop`, flechas manuales…). Dirige `build_anim.py`. |
 | `project/tools/build_anim.py` | Recorta las tiras → `docs/img/anim/`, y genera `anim.js`, `arrows.js` y `list.json` (usa `strip_frames.py` y `arrows.py`). |

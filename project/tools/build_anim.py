@@ -110,7 +110,12 @@ def job_(args):
             frames += r['frames'][p.get('skip', 0):]
         save(frames, model, mid)
         return mid, model, ([[] for _ in range(len(pos_of(c)) - 1)], None)
-    if c.get('alt'):  # movimiento alternante: tira A (mid) + tira B (c['alt']) con el mismo lienzo y alineadas en el fotograma 1
+    if c.get('composed'):  # v1.36: figura compuesta con piezas de otros fotogramas (compose_anim.py), sin tira propia
+        import compose_anim
+        r = compose_anim.build(mid, model); rb = None
+        if len(r['frames']) != c['frames']: raise SystemExit(f"{len(r['frames'])} fotogramas, esperaba {c['frames']}")
+        save(r['frames'], model, mid)
+    elif c.get('alt'):  # movimiento alternante: tira A (mid) + tira B (c['alt']) con el mismo lienzo y alineadas en el fotograma 1
         from strip_frames import cut_pair
         srcA, srcB = os.path.join(SRC, f'{model}-{mid}.jpg'), os.path.join(SRC, f'{model}-{c["alt"]}.jpg')
         for f in (srcA, srcB):

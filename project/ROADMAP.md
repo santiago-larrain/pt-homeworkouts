@@ -34,7 +34,8 @@
 - Pendiente: verificar en línea los MET de natación/yoga/«otra» (ver `RESEARCH_CALORIES.md`); ajuste al terminar en planes en pareja; reps reales por ejercicio en lugar del supuesto «terminó el máximo».
 
 ## Pendiente inmediato
-- [ ] **Con Wonder** (conector sin servicio en v1.29): tiras de los 14 multiarticulares de v1.27 (`project/catalog_v2/gen`) e ilustraciones propias de los alimentos y desafíos (hoy son emoji grandes + el cuerpo del mapa muscular con las zonas que ayuda cada alimento).
+- [x] Los 14 multiarticulares de v1.27 ya tienen animación (v1.36), compuesta con piezas de los fotogramas existentes (`project/tools/compose_anim.py`).
+- [ ] **Con Wonder** (`generate_image` pide un plan de pago activo): ilustraciones propias de los alimentos y desafíos (hoy son emoji) y, opcional, tiras propias de los 14 compuestos (`project/catalog_v2/gen`).
 - [ ] Construir y firmar el Atajo «Entrena» en un iPhone (`project/SHORTCUT.md`), compartirlo por iCloud y pegar el enlace en `docs/js/health.js` (`installURL`).
 - [ ] Probar en el iPhone: el retorno `?health=` abre Safari (no la app instalada); «Pegar datos del atajo» es el camino fiable.
 - [ ] Revisar en el iPhone la fluidez de los fundidos y la velocidad (Ajustes → Velocidad de la animación).

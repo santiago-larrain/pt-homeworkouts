@@ -1117,6 +1117,20 @@
     "f": [[{"from": [0.55, 0.711], "to": [0.588, 0.408], "curve": -0.12}]],
     "m": [[{"from": [0.55, 0.72], "to": [0.58, 0.42], "curve": -0.12}]]
    }
-  }
+  },
+  "db-rdl": {"composed": true, "arrows": {"f": [[{"from": [0.82, 0.8], "to": [0.82, 0.58], "curve": 0}]], "m": [[{"from": [0.82, 0.8], "to": [0.82, 0.58], "curve": 0}]]}, "frames": 4, "anchor": "feet", "pos": [3, 0]},
+  "lunge-curl": {"composed": true, "frames": 4, "anchor": "feet", "pos": [3, 0]},
+  "bridge-press": {"composed": true, "frames": 4, "anchor": "feet", "pos": [0, 3]},
+  "rdl-row": {"composed": true, "arrows": {"f": [[{"from": [0.82, 0.74], "to": [0.82, 0.48], "curve": 0}]], "m": [[{"from": [0.82, 0.74], "to": [0.82, 0.48], "curve": 0}]]}, "frames": 5, "anchor": "feet", "pos": [4, 0]},
+  "band-squat-row": {"composed": true, "arrows": {"f": [[{"from": [0.46, 0.86], "to": [0.46, 0.68], "curve": 0}, {"from": [0.54, 0.57], "to": [0.38, 0.57], "curve": 0}]], "m": [[{"from": [0.46, 0.86], "to": [0.46, 0.68], "curve": 0}, {"from": [0.54, 0.57], "to": [0.38, 0.57], "curve": 0}]]}, "frames": 4, "anchor": "feet", "pos": [0, 3]},
+  "step-up": {"composed": true, "frames": 4, "anchor": "feet", "pos": [0, 3]},
+  "db-swing": {"composed": true, "arrows": {"f": [[{"from": [0.68, 0.74], "to": [0.9, 0.38], "curve": -0.2}], [{"from": [0.9, 0.38], "to": [0.68, 0.74], "curve": 0.2}]], "m": [[{"from": [0.68, 0.74], "to": [0.9, 0.38], "curve": -0.2}], [{"from": [0.9, 0.38], "to": [0.68, 0.74], "curve": 0.2}]]}, "frames": 5, "anchor": "feet", "loop": true, "pos": [0, 2]},
+  "burpee": {"composed": true, "arrows": false, "frames": 5, "anchor": "feet", "loop": true, "pos": [2, 4]},
+  "band-walk-curl": {"composed": true, "arrows": {"f": [[{"from": [0.05, 0.38], "to": [0.12, 0.22], "curve": 0.15}, {"from": [0.95, 0.38], "to": [0.88, 0.22], "curve": -0.15}]], "m": [[{"from": [0.05, 0.38], "to": [0.12, 0.22], "curve": 0.15}, {"from": [0.95, 0.38], "to": [0.88, 0.22], "curve": -0.15}]]}, "frames": 3, "anchor": "feet", "pos": [0, 2]},
+  "lunge-twist": {"composed": true, "arrows": false, "frames": 6, "anchor": "feet", "loop": true, "pos": [2, 3]},
+  "plank-shoulder-tap": {"composed": true, "arrows": false, "frames": 3, "anchor": "feet", "pos": [0, 2]},
+  "jumping-jack": {"composed": true, "arrows": {"f": [[{"from": [0.1, 0.48], "to": [0.1, 0.3], "curve": 0}, {"from": [0.9, 0.48], "to": [0.9, 0.3], "curve": 0}], [{"from": [0.1, 0.3], "to": [0.1, 0.48], "curve": 0}, {"from": [0.9, 0.3], "to": [0.9, 0.48], "curve": 0}]], "m": [[{"from": [0.1, 0.48], "to": [0.1, 0.3], "curve": 0}, {"from": [0.9, 0.48], "to": [0.9, 0.3], "curve": 0}], [{"from": [0.1, 0.3], "to": [0.1, 0.48], "curve": 0}, {"from": [0.9, 0.3], "to": [0.9, 0.48], "curve": 0}]]}, "frames": 4, "anchor": "feet", "loop": true, "pos": [0, 2]},
+  "squat-jump": {"composed": true, "arrows": {"f": [[{"from": [0.78, 0.86], "to": [0.78, 0.62], "curve": 0}], [{"from": [0.78, 0.62], "to": [0.78, 0.86], "curve": 0}]], "m": [[{"from": [0.78, 0.86], "to": [0.78, 0.62], "curve": 0}], [{"from": [0.78, 0.62], "to": [0.78, 0.86], "curve": 0}]]}, "frames": 4, "anchor": "feet", "loop": true, "pos": [0, 2]},
+  "woodchop": {"composed": true, "arrows": {"f": [[{"from": [0.06, 0.46], "to": [0.3, 0.08], "curve": 0.18}]], "m": [[{"from": [0.06, 0.46], "to": [0.3, 0.08], "curve": 0.18}]]}, "frames": 4, "anchor": "feet", "pos": [0, 3]}
  }
 }
